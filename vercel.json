@@ -1,0 +1,8 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/ver/:slug*", "destination": "/ver.html" },
+    { "source": "/search", "destination": "/index.html" }
+  ]
+}

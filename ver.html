@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ver Anime - Animev1</title>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="./index.html" class="brand">ANIMEV1</a>
+      <a href="./index.html" class="btn-dark">Volver al inicio</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="bixbox">
+      <div class="box-head">
+        <h1 id="postTitle" style="font-size:17px;">Cargando...</h1>
+        <span class="vistas-coloridas"><span id="display-views">0</span>&nbsp;vistas</span>
+      </div>
+      <div class="box-body post-content" id="postContent">
+        Cargando contenido...
+      </div>
+      <div class="box-body">
+        <div id="disqus_thread"></div>
+      </div>
+    </article>
+
+    <aside>
+      <div class="bixbox">
+        <div class="box-head"><h2>Recomendados</h2></div>
+        <div id="relatedList">Cargando...</div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/api.js"></script>
+  <script>
+    if (localStorage.theme === "dark") document.documentElement.classList.add("dark");
+
+    async function loadSingle() {
+      const postId = new URLSearchParams(window.location.search).get("id");
+      if (!postId) {
+        document.getElementById("postTitle").textContent = "Entrada no especificada";
+        return;
+      }
+
+      const post = await AnimeAPI.getPostById(postId);
+      if (!post) {
+        document.getElementById("postTitle").textContent = "No encontrado";
+        return;
+      }
+
+      document.title = `${post.title} - Animev1`;
+      document.getElementById("postTitle").textContent = post.title;
+      document.getElementById("postContent").innerHTML = post.contentHTML;
+
+      if (!firebase.apps.length) firebase.initializeApp(SITE_CONFIG.firebaseViewsConfig);
+      const db = firebase.database();
+      db.ref("vistas/" + postId).transaction(c => (c || 0) + 1, (err, comm, snap) => {
+        if (comm) document.getElementById("display-views").innerText = snap.val().toLocaleString();
+      });
+
+      window.disqus_config = function () {
+        this.page.url = window.location.href;
+        this.page.identifier = postId;
+      };
+      const s = document.createElement("script");
+      s.src = `https://${SITE_CONFIG.disqusShortname}.disqus.com/embed.js`;
+      s.setAttribute("data-timestamp", +new Date());
+      document.body.appendChild(s);
+
+      const rel = await AnimeAPI.getPosts({ label: (post.genres && post.genres[0]) || "Series", maxResults: 6 });
+      document.getElementById("relatedList").innerHTML = rel.map(a => `
+        <a class="side-item" href="${a.link}">
+          <img src="${a.image}" alt="${a.title}" />
+          <div class="side-info"><h4>${a.title}</h4><span>${a.type} · ${a.status}</span></div>
+        </a>
+      `).join("");
+    }
+
+    loadSingle();
+  </script>
+</body>
+</html>

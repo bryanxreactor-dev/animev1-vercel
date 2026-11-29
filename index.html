@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animev1 - Animes gratis online en Español Latino</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="./index.html" class="brand">ANIMEV1</a>
+      <nav class="nav-links">
+        <a href="./index.html">Inicio</a>
+        <a href="./index.html?label=Series">Series</a>
+        <a href="./index.html?label=Movie">Películas</a>
+        <a href="./index.html?label=ONA">ONA</a>
+        <a href="./index.html?label=Latino">Latino</a>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <form class="search-form" id="searchForm">
+          <input type="text" id="searchInput" placeholder="Buscar anime..." />
+          <button type="submit">Buscar</button>
+        </form>
+        <button class="btn-dark" id="toggleDark">Modo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section>
+      <div class="bixbox" id="searchBox" style="display:none;">
+        <div class="box-head"><h2 id="searchTitle">Resultados</h2></div>
+        <div class="box-body"><div class="anime-grid" id="grid-search"></div></div>
+      </div>
+
+      <div class="bixbox">
+        <div class="box-head"><h2>New Update Series</h2></div>
+        <div class="box-body"><div class="anime-grid" id="grid-updates">Cargando...</div></div>
+      </div>
+
+      <div class="bixbox">
+        <div class="box-head"><h2>New Episode</h2></div>
+        <div class="box-body"><div class="anime-grid" id="grid-episodes">Cargando...</div></div>
+      </div>
+
+      <div class="bixbox">
+        <div class="box-head"><h2>Movie Update</h2></div>
+        <div class="box-body"><div class="anime-grid" id="grid-movies">Cargando...</div></div>
+      </div>
+
+      <div class="bixbox">
+        <div class="box-head"><h2>Recommendation</h2></div>
+        <div class="box-body">
+          <div class="genre-tabs" id="genreTabs"></div>
+          <div class="anime-grid" id="grid-reco">Cargando...</div>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="bixbox">
+        <div class="box-head"><h2>New Series</h2></div>
+        <div id="list-new-series">Cargando...</div>
+      </div>
+
+      <div class="bixbox">
+        <div class="box-head"><h2>Series ONA</h2></div>
+        <div id="list-ona">Cargando...</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    Copyright &copy; 2026 Animev1. Todos los derechos reservados.
+  </footer>
+
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/api.js"></script>
+  <script src="./assets/js/app.js"></script>
+</body>
+</html>

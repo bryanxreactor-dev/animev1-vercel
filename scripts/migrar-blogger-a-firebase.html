@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Respaldar Animev1 en Firebase</title>
+</head>
+<body style="font-family:sans-serif;padding:24px;">
+  <h2>Migrar entradas de www.animev1.net a Firebase</h2>
+  <button id="btnStart" style="padding:10px 16px;cursor:pointer;">Iniciar respaldo ahora</button>
+  <pre id="log" style="background:#111;color:#0f0;padding:15px;margin-top:15px;max-height:400px;overflow:auto;"></pre>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script>
+    const logEl = document.getElementById("log");
+    const log = (msg) => { logEl.textContent += msg + "\n"; };
+
+    document.getElementById("btnStart").onclick = async () => {
+      log("Descargando entradas de " + SITE_CONFIG.bloggerUrl + "...");
+      let start = 1;
+      const batchSize = 150;
+      let total = 0;
+
+      while (true) {
+        const posts = await AnimeAPI.getPosts({ maxResults: batchSize, startIndex: start });
+        if (!posts.length) break;
+
+        for (const p of posts) {
+          await fetch(`${SITE_CONFIG.firebaseMainURL}/catalogo/${p.id}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(p)
+          });
+          total++;
+        }
+        log(`Guardados ${total} posts...`);
+        if (posts.length < batchSize) break;
+        start += batchSize;
+      }
+      log("Respaldo completado. Total entradas en Firebase: " + total);
+    };
+  </script>
+</body>
+</html>
