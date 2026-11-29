@@ -1,6 +1,6 @@
 const AnimeAPI = {
   fetchJSONP(url) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const cbName = "cb_" + Math.random().toString(36).substring(2, 10);
       const script = document.createElement("script");
       const timer = setTimeout(() => {
@@ -42,50 +42,53 @@ const AnimeAPI = {
 
     const title = entry.title?.$t || "Sin título";
     const published = entry.published?.$t ? entry.published.$t.split("T")[0] : "";
+    const updated = entry.updated?.$t ? entry.updated.$t.split("T")[0] : published;
+    const author = entry.author?.[0]?.name?.$t || "Animev1";
     const categories = (entry.category || []).map(c => c.term);
     const contentHTML = entry.content?.$t || entry.summary?.$t || "";
     const plainText = this.cleanText(contentHTML);
 
-    // Buscar carátula limpia
     let thumb = entry.media$thumbnail?.url || "";
     if (thumb) {
       thumb = thumb.replace(/\/s\d+(-c)?\//, "/w320-h440-rw/");
     } else {
       const imgMatch = contentHTML.match(/<img[^>]+src=["']([^"']+)["']/i);
-      thumb = imgMatch ? imgMatch[1] : "https://via.placeholder.com/300x420/1e1e24/ffffff?text=Animev1";
+      thumb = imgMatch ? imgMatch[1] : "https://via.placeholder.com/300x420/1c1c21/ffffff?text=Animev1";
     }
 
     const type = categories.find(c => SITE_CONFIG.labels.types.includes(c.replace("Eps. ", ""))) || "TV";
     const status = categories.find(c => SITE_CONFIG.labels.status.includes(c.replace("Eps. ", ""))) || "Ongoing";
     const sub = categories.find(c => SITE_CONFIG.labels.subbed.includes(c)) || "Sub";
     const genres = categories.filter(c => SITE_CONFIG.labels.genres.includes(c));
+    const season = categories.find(c => ["Winter", "Spring", "Summer", "Fall"].includes(c)) || "-";
+    const yearMatch = categories.find(c => /^(19|20)\d{2}$/.test(c));
+    const released = yearMatch || (published ? published.slice(0, 4) : "-");
+    const epsLabel = categories.find(c => /^eps\.?\s*\d+/i.test(c)) || "-";
 
-    // Detectar si es entrada de serie o episodio
     const isEpisode =
       categories.some(c => /episode|episodio|eps\.|cap[ií]tulo/i.test(c)) ||
       /\b(episodio|episode|ep\.?|cap\.?|cap[ií]tulo)\s*\d+/i.test(title);
 
-    const isSeries =
-      !isEpisode &&
-      (categories.includes("Series") || categories.includes("Anime") || categories.includes("Movie"));
-
-    // Sinopsis corta limpia
-    const snippet = plainText.slice(0, 260) + (plainText.length > 260 ? "..." : "");
+    const snippet = plainText.slice(0, 320) + (plainText.length > 320 ? "..." : "");
 
     return {
       id: postId,
       title,
       published,
+      updated,
+      author,
       categories,
       genres,
       type,
       status,
       sub,
+      season,
+      released,
+      epsLabel,
       image: thumb,
       contentHTML,
       snippet,
       isEpisode,
-      isSeries,
       link: `./ver.html?id=${encodeURIComponent(postId)}`
     };
   },
@@ -122,19 +125,16 @@ const AnimeAPI = {
       return await res.json();
     }
 
-    // Intento directo por ID en feed de Blogger
     const endpoint = `${SITE_CONFIG.bloggerUrl}/feeds/posts/default/${encodeURIComponent(postId)}`;
     const raw = await this.fetchJSONP(endpoint);
     if (raw.entry) return this.parseEntry(raw.entry);
 
-    // Respaldo: buscar en lote de entradas si Blogger devuelve el feed en lugar de entry suelto
     const fallbackRaw = await this.fetchJSONP(`${SITE_CONFIG.bloggerUrl}/feeds/posts/default?max-results=150`);
     const entries = fallbackRaw.feed?.entry || [];
     const parsed = entries.map(e => this.parseEntry(e));
     return parsed.find(p => String(p.id) === String(postId)) || null;
   },
 
-  // Busca episodios vinculados a la serie por etiqueta compartida o título de serie
   async getEpisodesForSeries(serie) {
     if (!serie) return [];
 
@@ -144,20 +144,17 @@ const AnimeAPI = {
       "Episode", "Episodio", ...SITE_CONFIG.labels.genres
     ]);
 
-    // Etiquetas candidatas que suelen identificar a la serie en Blogger
     const candidateLabels = (serie.categories || []).filter(
       cat => !ignoredLabels.has(cat) && !/^(eps\.?|season|winter|spring|summer|fall|\d{4})$/i.test(cat)
     );
 
     let collected = [];
 
-    // 1. Buscar por etiqueta específica de la serie
     for (const lbl of candidateLabels.slice(0, 3)) {
       const posts = await this.getPosts({ label: lbl, maxResults: 150 });
       collected.push(...posts);
     }
 
-    // 2. Si no hubo resultados por etiqueta, buscar por el título de la serie
     if (!collected.length) {
       const shortTitle = serie.title.split(/[:\-–(]/)[0].trim();
       if (shortTitle.length >= 3) {
@@ -166,7 +163,6 @@ const AnimeAPI = {
       }
     }
 
-    // Filtrar solo entradas que sean episodios y no la misma ficha de serie
     const uniqueMap = new Map();
     const baseTitleLower = serie.title.toLowerCase().split(/[:\-–(]/)[0].trim();
 
@@ -179,5 +175,23 @@ const AnimeAPI = {
     }
 
     return Array.from(uniqueMap.values());
+  },
+
+  // Obtiene 5 animes populares/recomendados ordenados por vistas en Firebase o etiquetas
+  async getPopularAndRecommended(limit = 5, genreHint = "") {
+    let posts = await this.getPosts({ label: genreHint || "Series", maxResults: 25 });
+    if (!posts.length) posts = await this.getPosts({ maxResults: 25 });
+
+    try {
+      const res = await fetch(`${SITE_CONFIG.firebaseViewsConfig.databaseURL}/vistas.json`);
+      const viewsMap = await res.json();
+      if (viewsMap && typeof viewsMap === "object") {
+        posts.sort((a, b) => (Number(viewsMap[b.id]) || 0) - (Number(viewsMap[a.id]) || 0));
+      }
+    } catch (_) {
+      // Si no hay respuesta de vistas, mantiene el orden del feed
+    }
+
+    return posts.slice(0, limit);
   }
 };
