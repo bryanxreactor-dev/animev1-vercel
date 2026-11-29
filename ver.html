@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ver Anime - Animev1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/css/style.css" />
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
@@ -12,36 +14,129 @@
   <header class="site-header">
     <div class="header-inner">
       <a href="./index.html" class="brand">ANIMEV1</a>
-      <a href="./index.html" class="btn-dark">Volver al inicio</a>
+      <nav class="nav-links">
+        <a href="./index.html">Inicio</a>
+        <a href="./index.html?label=Series">Series</a>
+        <a href="./index.html?label=Movie">Películas</a>
+        <a href="./index.html?label=ONA">ONA</a>
+        <a href="./index.html?label=Latino">Latino</a>
+      </nav>
+      <div class="header-actions">
+        <button class="btn-dark" id="toggleDark">Modo</button>
+        <a href="./index.html" class="btn-dark">Volver</a>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <article class="bixbox">
-      <div class="box-head">
-        <h1 id="postTitle" style="font-size:17px;">Cargando...</h1>
-        <span class="vistas-coloridas"><span id="display-views">0</span>&nbsp;vistas</span>
+    <section>
+      <article class="bixbox">
+        <div class="box-head">
+          <h1 id="postTitle">Cargando...</h1>
+          <span class="vistas-coloridas"><span id="display-views">0</span>&nbsp;vistas</span>
+        </div>
+        <div class="box-body" id="serieInfoBox" style="display:none;">
+          <div class="serie-header">
+            <img id="serieCover" class="serie-cover" src="" alt="" />
+            <div>
+              <h2 id="serieHeading" style="font-size:19px;margin-bottom:6px;"></h2>
+              <div class="serie-meta-badges" id="serieBadges"></div>
+              <p id="serieSynopsis" style="font-size:13px;line-height:1.6;"></p>
+            </div>
+          </div>
+        </div>
+        <div class="box-body post-content" id="postContent">
+          Cargando contenido...
+        </div>
+      </article>
+
+      <!-- Lista de episodios de la serie -->
+      <div class="bixbox" id="episodesBox">
+        <div class="box-head">
+          <h2>Lista de Episodios (<span id="epsCount">0</span>)</h2>
+        </div>
+        <div class="box-body">
+          <div class="episode-actions" id="episodeActions" style="display:none;">
+            <a id="btnFirstEp" class="btn-primary" href="#">Primer Episodio</a>
+            <a id="btnLastEp" class="btn-primary" href="#">Último Episodio</a>
+            <input type="text" id="filterEpsInput" class="eps-filter-input" placeholder="Filtrar episodio (ej. 1, 12...)" />
+          </div>
+          <div class="episodes-list" id="episodesList">
+            <p style="color:#888;font-size:12px;">Buscando episodios...</p>
+          </div>
+        </div>
       </div>
-      <div class="box-body post-content" id="postContent">
-        Cargando contenido...
+
+      <div class="bixbox">
+        <div class="box-head"><h2>Comentarios</h2></div>
+        <div class="box-body">
+          <div id="disqus_thread"></div>
+        </div>
       </div>
-      <div class="box-body">
-        <div id="disqus_thread"></div>
-      </div>
-    </article>
+    </section>
 
     <aside>
       <div class="bixbox">
-        <div class="box-head"><h2>Recomendados</h2></div>
+        <div class="box-head"><h2>Animes Relacionados</h2></div>
         <div id="relatedList">Cargando...</div>
       </div>
     </aside>
   </main>
 
+  <footer class="site-footer">
+    Copyright &copy; 2026 Animev1. Todos los derechos reservados.
+  </footer>
+
   <script src="./assets/js/config.js"></script>
   <script src="./assets/js/api.js"></script>
   <script>
-    if (localStorage.theme === "dark") document.documentElement.classList.add("dark");
+    const htmlEl = document.documentElement;
+    if (localStorage.theme === "dark") htmlEl.classList.add("dark");
+    document.getElementById("toggleDark")?.addEventListener("click", () => {
+      htmlEl.classList.toggle("dark");
+      localStorage.theme = htmlEl.classList.contains("dark") ? "dark" : "light";
+    });
+
+    function renderEpisodesList(episodes) {
+      const listEl = document.getElementById("episodesList");
+      const countEl = document.getElementById("epsCount");
+      const actionsEl = document.getElementById("episodeActions");
+
+      countEl.textContent = episodes.length;
+
+      if (!episodes.length) {
+        actionsEl.style.display = "none";
+        listEl.innerHTML = "<p style='color:#888;font-size:12px;'>No se encontraron episodios en el feed para esta serie.</p>";
+        return;
+      }
+
+      actionsEl.style.display = "flex";
+      const firstEp = episodes[episodes.length - 1];
+      const lastEp = episodes[0];
+      document.getElementById("btnFirstEp").href = firstEp.link;
+      document.getElementById("btnLastEp").href = lastEp.link;
+
+      const draw = (subset) => {
+        if (!subset.length) {
+          listEl.innerHTML = "<p style='color:#888;font-size:12px;'>Ningún episodio coincide con el filtro.</p>";
+          return;
+        }
+        listEl.innerHTML = subset.map(ep => `
+          <a class="ep-item" href="${ep.link}" title="${ep.title}">
+            <span>${ep.title}</span>
+            <span class="ep-date">${ep.published}</span>
+          </a>
+        `).join("");
+      };
+
+      draw(episodes);
+
+      document.getElementById("filterEpsInput")?.addEventListener("input", (e) => {
+        const term = e.target.value.trim().toLowerCase();
+        if (!term) return draw(episodes);
+        draw(episodes.filter(ep => ep.title.toLowerCase().includes(term)));
+      });
+    }
 
     async function loadSingle() {
       const postId = new URLSearchParams(window.location.search).get("id");
@@ -52,20 +147,41 @@
 
       const post = await AnimeAPI.getPostById(postId);
       if (!post) {
-        document.getElementById("postTitle").textContent = "No encontrado";
+        document.getElementById("postTitle").textContent = "Entrada no encontrada";
         return;
       }
 
       document.title = `${post.title} - Animev1`;
       document.getElementById("postTitle").textContent = post.title;
+
+      // Mostrar ficha de serie si corresponde
+      if (!post.isEpisode) {
+        document.getElementById("serieInfoBox").style.display = "block";
+        document.getElementById("serieCover").src = post.image;
+        document.getElementById("serieCover").alt = post.title;
+        document.getElementById("serieHeading").textContent = post.title;
+        document.getElementById("serieSynopsis").textContent = post.snippet;
+
+        const tags = [post.type, post.status, post.sub, ...(post.genres || [])].filter(Boolean);
+        document.getElementById("serieBadges").innerHTML = tags
+          .map(t => `<span class="chip">${t}</span>`)
+          .join("");
+      }
+
       document.getElementById("postContent").innerHTML = post.contentHTML;
 
+      // Cargar lista de episodios vinculada a la serie
+      const episodes = await AnimeAPI.getEpisodesForSeries(post);
+      renderEpisodesList(episodes);
+
+      // Contador de vistas en Firebase
       if (!firebase.apps.length) firebase.initializeApp(SITE_CONFIG.firebaseViewsConfig);
       const db = firebase.database();
       db.ref("vistas/" + postId).transaction(c => (c || 0) + 1, (err, comm, snap) => {
         if (comm) document.getElementById("display-views").innerText = snap.val().toLocaleString();
       });
 
+      // Comentarios Disqus
       window.disqus_config = function () {
         this.page.url = window.location.href;
         this.page.identifier = postId;
@@ -75,11 +191,18 @@
       s.setAttribute("data-timestamp", +new Date());
       document.body.appendChild(s);
 
-      const rel = await AnimeAPI.getPosts({ label: (post.genres && post.genres[0]) || "Series", maxResults: 6 });
+      // Relacionados en barra lateral
+      const rel = await AnimeAPI.getPosts({
+        label: (post.genres && post.genres[0]) || "Series",
+        maxResults: 6
+      });
       document.getElementById("relatedList").innerHTML = rel.map(a => `
         <a class="side-item" href="${a.link}">
           <img src="${a.image}" alt="${a.title}" />
-          <div class="side-info"><h4>${a.title}</h4><span>${a.type} · ${a.status}</span></div>
+          <div class="side-info">
+            <h4>${a.title}</h4>
+            <span>${a.type} · ${a.status}</span>
+          </div>
         </a>
       `).join("");
     }

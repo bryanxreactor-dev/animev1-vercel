@@ -1,6 +1,6 @@
-// Modo oscuro persistente
 const htmlEl = document.documentElement;
 if (localStorage.theme === "dark") htmlEl.classList.add("dark");
+
 document.getElementById("toggleDark")?.addEventListener("click", () => {
   htmlEl.classList.toggle("dark");
   localStorage.theme = htmlEl.classList.contains("dark") ? "dark" : "light";
@@ -9,8 +9,8 @@ document.getElementById("toggleDark")?.addEventListener("click", () => {
 function renderCards(items, containerId) {
   const el = document.getElementById(containerId);
   if (!el) return;
-  if (!items.length) {
-    el.innerHTML = "<p>No se encontraron entradas.</p>";
+  if (!items || !items.length) {
+    el.innerHTML = "<p style='color:#888;font-size:12px;'>No hay entradas disponibles en esta sección.</p>";
     return;
   }
   el.innerHTML = items.map(a => `
@@ -20,9 +20,10 @@ function renderCards(items, containerId) {
           <img loading="lazy" src="${a.image}" alt="${a.title}" />
           <span class="badge-status">${a.status}</span>
           <span class="badge-type">${a.type}</span>
+          <span class="badge-sub">${a.sub}</span>
         </div>
         <h3 class="card-title">${a.title}</h3>
-        <div class="card-meta">${a.genres.slice(0, 2).join(", ") || a.published}</div>
+        <div class="card-meta">${(a.genres && a.genres.slice(0, 2).join(", ")) || a.published}</div>
       </a>
     </article>
   `).join("");
@@ -31,12 +32,16 @@ function renderCards(items, containerId) {
 function renderSideList(items, containerId) {
   const el = document.getElementById(containerId);
   if (!el) return;
+  if (!items || !items.length) {
+    el.innerHTML = "<p style='padding:12px 14px;color:#888;font-size:12px;'>Sin entradas recientes.</p>";
+    return;
+  }
   el.innerHTML = items.map(a => `
-    <a class="side-item" href="${a.link}">
+    <a class="side-item" href="${a.link}" title="${a.title}">
       <img loading="lazy" src="${a.image}" alt="${a.title}" />
       <div class="side-info">
         <h4>${a.title}</h4>
-        <span>${a.genres.slice(0, 3).join(", ")}</span>
+        <span>${(a.genres && a.genres.slice(0, 3).join(", ")) || a.published}</span>
         <span>${a.type} · ${a.status}</span>
       </div>
     </a>
@@ -50,20 +55,39 @@ async function initHome() {
 
   if (q || labelParam) {
     const box = document.getElementById("searchBox");
-    box.style.display = "block";
-    document.getElementById("searchTitle").textContent = q ? `Búsqueda: ${q}` : `Categoría: ${labelParam}`;
-    const results = await AnimeAPI.getPosts({ query: q || "", label: labelParam || "", maxResults: 20 });
-    renderCards(results, "grid-search");
+    if (box) {
+      box.style.display = "block";
+      document.getElementById("searchTitle").textContent = q
+        ? `Resultados para: "${q}"`
+        : `Categoría: ${labelParam}`;
+      const results = await AnimeAPI.getPosts({
+        query: q || "",
+        label: labelParam || "",
+        maxResults: 20
+      });
+      renderCards(results, "grid-search");
+    }
   }
 
-  // Cargar bloques principales
-  AnimeAPI.getPosts({ label: "Series", maxResults: 10 }).then(d => renderCards(d, "grid-updates"));
-  AnimeAPI.getPosts({ label: "Episode", maxResults: 10 }).then(d => renderCards(d, "grid-episodes"));
+  // Cargar secciones principales del inicio
+  AnimeAPI.getPosts({ label: "Series", maxResults: 10 }).then(async d => {
+    if (!d.length) d = await AnimeAPI.getPosts({ maxResults: 10 });
+    renderCards(d, "grid-updates");
+  });
+
+  AnimeAPI.getPosts({ label: "Episode", maxResults: 10 }).then(async d => {
+    if (!d.length) {
+      const all = await AnimeAPI.getPosts({ maxResults: 20 });
+      d = all.filter(x => x.isEpisode).slice(0, 10);
+    }
+    renderCards(d, "grid-episodes");
+  });
+
   AnimeAPI.getPosts({ label: "Movie", maxResults: 5 }).then(d => renderCards(d, "grid-movies"));
   AnimeAPI.getPosts({ label: "Series", maxResults: 8 }).then(d => renderSideList(d, "list-new-series"));
   AnimeAPI.getPosts({ label: "ONA", maxResults: 6 }).then(d => renderSideList(d, "list-ona"));
 
-  // Tabs de recomendación por género
+  // Pestañas de recomendación por género
   const tabsWrap = document.getElementById("genreTabs");
   if (tabsWrap) {
     const genres = SITE_CONFIG.labels.genres.slice(0, 6);
@@ -88,7 +112,7 @@ async function initHome() {
 document.getElementById("searchForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const val = document.getElementById("searchInput").value.trim();
-  if (val) window.location.href = `/?q=${encodeURIComponent(val)}`;
+  if (val) window.location.href = `./index.html?q=${encodeURIComponent(val)}`;
 });
 
 initHome();
