@@ -55,7 +55,7 @@ const AnimeAPI = {
     const updated = entry.updated?.$t ? entry.updated.$t.split("T")[0] : published;
     const author = entry.author?.[0]?.name?.$t || "Animev1";
     const categories = (entry.category || []).map(c => c.term);
-    const rawHTML = entry.content?.$t \vert{}\vert{} entry.summary?.$t || "";
+    const rawHTML = entry.content?.$t || entry.summary?.$t || "";
 
     const cleanHTML = rawHTML
       .replace(/<[^>]*id=["'][^"']*download[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, "")
