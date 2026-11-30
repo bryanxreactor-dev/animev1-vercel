@@ -85,7 +85,15 @@ const AnimeAPI = {
       categories.some(c => /episode|episodio|eps\.|cap[ií]tulo/i.test(c)) ||
       /(?:^|[\s\-–:|])(?:episodio|episode|ep\.?|cap\.?|cap[ií]tulo)\s*0*\d+/i.test(title);
 
-    const snippet = plainText.slice(0, 320) + (plainText.length > 320 ? "..." : "");
+    const isOvaOrOna =
+      categories.some(c => /^(ova|ona)$/i.test(c)) ||
+      /\b(ova|ona)\b/i.test(title);
+
+    const isMovie =
+      categories.some(c => /^(movie|pel[ií]cula|pelicula)$/i.test(c)) ||
+      /\b(movie|pel[ií]cula|pelicula)\b/i.test(title);
+
+    const snippet = plainText.slice(0, 280) + (plainText.length > 280 ? "..." : "");
 
     return {
       id: postId,
@@ -106,11 +114,13 @@ const AnimeAPI = {
       iframes,
       snippet,
       isEpisode,
+      isOvaOrOna,
+      isMovie,
       link: `./ver.html?id=${encodeURIComponent(postId)}`
     };
   },
 
-  async getPosts({ label = "", maxResults = 15, startIndex = 1, query = "" } = {}) {
+  async getPosts({ label = "", maxResults = 25, startIndex = 1, query = "" } = {}) {
     if (SITE_CONFIG.DATA_SOURCE === "firebase") {
       const res = await fetch(`${SITE_CONFIG.firebaseMainURL}/catalogo.json`);
       const data = await res.json();

@@ -5,23 +5,26 @@ document.getElementById("toggleDark")?.addEventListener("click", () => {
   localStorage.theme = htmlEl.classList.contains("dark") ? "dark" : "light";
 });
 
-let epStartIndex = 1;
-const epPageSize = 9;
+let allEpisodes20 = [];
+let epPageIndex = 0;
+const epPageSize = 10;
+let sliderTimer = null;
+let sliderCurrent = 0;
 
-function renderPosterCards(items, id, landscape = false) {
-  const el = document.getElementById(id);
+function renderCards(items, containerId) {
+  const el = document.getElementById(containerId);
   if (!el) return;
   if (!items || !items.length) {
-    el.innerHTML = "<p style='color:#888;font-size:12px;'>Sin entradas disponibles.</p>";
+    el.innerHTML = "<p style='color:#888;font-size:12px;'>No hay entradas disponibles.</p>";
     return;
   }
   el.innerHTML = items.map(a => `
     <article class="card-item">
       <a href="${a.link}" title="${a.title}">
-        <div class="card-thumb ${landscape ? "landscape" : ""}">
+        <div class="card-thumb">
           <img loading="lazy" src="${a.image}" alt="${a.title}" />
           <span class="badge-top-right">${a.status}</span>
-          ${landscape ? `<span class="badge-bottom-left">${a.sub}</span>` : `<span class="badge-bottom-bar">${a.type} · ${a.sub}</span>`}
+          <span class="badge-bottom-bar">${a.type} · ${a.sub}</span>
         </div>
         <h3 class="card-title">${a.title}</h3>
         <div class="card-sub">${a.published}</div>
@@ -30,26 +33,73 @@ function renderPosterCards(items, id, landscape = false) {
   `).join("");
 }
 
-function renderHero(item) {
-  const wrap = document.getElementById("heroBannerWrap");
-  if (!wrap || !item) return;
-  wrap.innerHTML = `
-    <div class="hero-card" style="background-image:url('${item.image}')">
-      <div class="hero-content">
-        <span class="hero-badge">${item.status}</span>
-        <h1 class="hero-title">${item.title}</h1>
-        <div class="hero-subline">★ 8.8 · ${item.season} ${item.released} · ${item.type} · ${item.sub}</div>
-        <p class="hero-desc">${item.snippet}</p>
-        <div class="hero-genres">${(item.genres || []).slice(0, 5).map(g => `<span class="hero-genre">${g}</span>`).join("")}</div>
-        <a class="btn-watch-now" href="${item.link}">▶ Watch Now</a>
+function renderAutoSlider6(items) {
+  const wrap = document.getElementById("heroSliderWrap");
+  if (!wrap || !items || !items.length) return;
+
+  const slides = items.slice(0, 6);
+  sliderCurrent = 0;
+
+  const drawSlide = () => {
+    const item = slides[sliderCurrent];
+    wrap.innerHTML = `
+      <div class="slider-box" style="background-image:url('${item.image}')">
+        <div class="slider-inner">
+          <img class="slider-poster" src="${item.image}" alt="${item.title}" />
+          <div class="slider-info">
+            <span class="hero-badge">${item.status}</span>
+            <h1 class="hero-title">${item.title}</h1>
+            <div class="hero-subline">★ 8.8 · ${item.season} ${item.released} · ${item.type} · ${item.sub}</div>
+            <p class="hero-desc">${item.snippet}</p>
+            <div class="hero-genres">${(item.genres || []).slice(0, 5).map(g => `<span class="hero-genre">${g}</span>`).join("")}</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <a class="btn-watch-now" href="${item.link}">▶ Watch Now</a>
+              <div class="slider-dots">
+                ${slides.map((_, i) => `<button type="button" class="slider-dot ${i === sliderCurrent ? "active" : ""}" data-idx="${i}" aria-label="Slide ${i + 1}"></button>`).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-  `;
+    `;
+
+    wrap.querySelectorAll(".slider-dot").forEach(btn => {
+      btn.addEventListener("click", () => {
+        sliderCurrent = Number(btn.dataset.idx);
+        drawSlide();
+        restartSliderAuto();
+      });
+    });
+  };
+
+  const restartSliderAuto = () => {
+    if (sliderTimer) clearInterval(sliderTimer);
+    if (slides.length > 1) {
+      sliderTimer = setInterval(() => {
+        sliderCurrent = (sliderCurrent + 1) % slides.length;
+        drawSlide();
+      }, 5000);
+    }
+  };
+
+  drawSlide();
+  restartSliderAuto();
+}
+
+function renderEpisodesPage() {
+  const start = epPageIndex * epPageSize;
+  const pageItems = allEpisodes20.slice(start, start + epPageSize);
+  renderCards(pageItems, "grid-episodes");
+
+  const prevBtn = document.getElementById("btnPrevEp");
+  const nextBtn = document.getElementById("btnNextEp");
+  if (prevBtn) prevBtn.disabled = epPageIndex <= 0;
+  if (nextBtn) nextBtn.disabled = start + epPageSize >= allEpisodes20.length;
 }
 
 function renderPopularSidebar(items) {
   const el = document.getElementById("sidebarPopular");
-  if (!el || !items.length) return;
+  if (!el || !items || !items.length) return;
   const top = items[0];
   const rest = items.slice(1, 5);
   el.innerHTML = `
@@ -107,21 +157,10 @@ function renderSidebarExtras(seriesList) {
 
   const azEl = document.getElementById("azRow");
   if (azEl) {
-    const letters = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-    azEl.innerHTML = letters.map(l =>
+    azEl.innerHTML = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(l =>
       `<a class="az-btn" href="./index.html?q=${encodeURIComponent(l === "#" ? "" : l)}">${l}</a>`
     ).join("");
   }
-}
-
-async function loadEpisodesPage() {
-  const all = await AnimeAPI.getPosts({ maxResults: 30 });
-  const eps = all.filter(x => x.isEpisode);
-  const list = eps.length ? eps : all;
-  const slice = list.slice(epStartIndex - 1, epStartIndex - 1 + epPageSize);
-  renderPosterCards(slice, "grid-episodes", true);
-  document.getElementById("btnPrevEp").disabled = epStartIndex <= 1;
-  document.getElementById("btnNextEp").disabled = epStartIndex + epPageSize > list.length;
 }
 
 async function initHome() {
@@ -129,55 +168,71 @@ async function initHome() {
   const q = params.get("q");
   const labelParam = params.get("label");
   const az = params.get("az");
+  const schedule = params.get("schedule");
 
-  if (q || labelParam || az) {
+  if (q || labelParam || az || schedule) {
     const box = document.getElementById("filterBox");
     box.style.display = "block";
     document.getElementById("filterTitle").textContent = q
       ? `Resultados: "${q}"`
       : labelParam
         ? `Categoría: ${labelParam}`
-        : "Catálogo A-Z";
-    const results = await AnimeAPI.getPosts({ query: q || "", label: labelParam || "", maxResults: 25 });
-    renderPosterCards(results, "grid-filter");
+        : schedule
+          ? "Horario de Emisión"
+          : "Catálogo A-Z";
+    const results = await AnimeAPI.getPosts({
+      query: q || "",
+      label: labelParam || (schedule ? "Ongoing" : ""),
+      maxResults: 25
+    });
+    renderCards(results, "grid-filter");
   }
 
-  const series = await AnimeAPI.getPosts({ label: "Series", maxResults: 15 });
-  const mainSeries = series.length ? series : await AnimeAPI.getPosts({ maxResults: 15 });
+  const feedPool = await AnimeAPI.getPosts({ maxResults: 80 });
 
-  renderHero(mainSeries[0]);
-  renderPosterCards(mainSeries.slice(0, 5), "grid-updates");
-  renderSidebarExtras(mainSeries);
+  // Slider automático con 6 animes
+  const sliderCandidates = feedPool.filter(x => !x.isEpisode);
+  renderAutoSlider6((sliderCandidates.length ? sliderCandidates : feedPool).slice(0, 6));
 
-  loadEpisodesPage();
+  // Nuevos Episodios: 20
+  const epsPool = feedPool.filter(x => x.isEpisode);
+  allEpisodes20 = (epsPool.length ? epsPool : feedPool).slice(0, 20);
+  document.getElementById("count-episodes").textContent = allEpisodes20.length;
+  renderEpisodesPage();
+
   document.getElementById("btnPrevEp")?.addEventListener("click", () => {
-    epStartIndex = Math.max(1, epStartIndex - epPageSize);
-    loadEpisodesPage();
+    epPageIndex = Math.max(0, epPageIndex - 1);
+    renderEpisodesPage();
   });
   document.getElementById("btnNextEp")?.addEventListener("click", () => {
-    epStartIndex += epPageSize;
-    loadEpisodesPage();
+    if ((epPageIndex + 1) * epPageSize < allEpisodes20.length) {
+      epPageIndex += 1;
+      renderEpisodesPage();
+    }
   });
 
-  AnimeAPI.getPosts({ label: "Movie", maxResults: 3 }).then(d => renderPosterCards(d, "grid-movies", true));
-  AnimeAPI.getPosts({ label: "Completed", maxResults: 10 }).then(d => renderPosterCards(d, "grid-completed"));
-  AnimeAPI.getPopularTop5().then(d => renderPopularSidebar(d));
+  // Nuevas Series: 15
+  const seriesByLabel = await AnimeAPI.getPosts({ label: "Series", maxResults: 15 });
+  const seriesItems = (seriesByLabel.length ? seriesByLabel : feedPool.filter(x => !x.isEpisode && !x.isMovie && !x.isOvaOrOna)).slice(0, 15);
+  document.getElementById("count-series").textContent = seriesItems.length;
+  renderCards(seriesItems, "grid-series");
+  renderSidebarExtras(seriesItems.length ? seriesItems : feedPool);
 
-  const tabsWrap = document.getElementById("genreTabs");
-  if (tabsWrap) {
-    const genres = SITE_CONFIG.labels.genres.slice(0, 5);
-    tabsWrap.innerHTML = genres.map((g, i) =>
-      `<span class="genre-tab ${i === 0 ? "active" : ""}" data-genre="${g}">${g}</span>`
-    ).join("");
-    const loadGenre = (g) => AnimeAPI.getPosts({ label: g, maxResults: 5 }).then(d => renderPosterCards(d, "grid-reco"));
-    loadGenre(genres[0]);
-    tabsWrap.addEventListener("click", (e) => {
-      if (!e.target.classList.contains("genre-tab")) return;
-      tabsWrap.querySelectorAll(".genre-tab").forEach(t => t.classList.remove("active"));
-      e.target.classList.add("active");
-      loadGenre(e.target.dataset.genre);
-    });
-  }
+  // Movies: 10
+  const moviesByLabel = await AnimeAPI.getPosts({ label: "Movie", maxResults: 10 });
+  const movieItems = (moviesByLabel.length ? moviesByLabel : feedPool.filter(x => x.isMovie)).slice(0, 10);
+  document.getElementById("count-movies").textContent = movieItems.length;
+  renderCards(movieItems, "grid-movies");
+
+  // OVA - ONA: 10
+  const onaList = await AnimeAPI.getPosts({ label: "ONA", maxResults: 10 });
+  const ovaList = await AnimeAPI.getPosts({ label: "OVA", maxResults: 10 });
+  const mergedOvaOna = [...onaList, ...ovaList];
+  const ovaOnaItems = (mergedOvaOna.length ? mergedOvaOna : feedPool.filter(x => x.isOvaOrOna)).slice(0, 10);
+  document.getElementById("count-ova-ona").textContent = ovaOnaItems.length;
+  renderCards(ovaOnaItems, "grid-ova-ona");
+
+  AnimeAPI.getPopularTop5().then(d => renderPopularSidebar(d));
 }
 
 document.getElementById("searchForm")?.addEventListener("submit", (e) => {
