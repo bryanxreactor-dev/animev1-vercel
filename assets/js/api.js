@@ -36,13 +36,32 @@ const AnimeAPI = {
   },
 
   extractIframes(htmlStr) {
-    const matches = [];
+    const list = [];
     const re = /<iframe[^>]+src=["']([^"']+)["'][^>]*>/gi;
     let m;
     while ((m = re.exec(htmlStr || "")) !== null) {
-      matches.push(m[1]);
+      if (m[1]) list.push(m[1]);
     }
-    return matches;
+    return list;
+  },
+
+  extractExternalPlayers(htmlStr) {
+    const players = [];
+    const iframes = this.extractIframes(htmlStr);
+    iframes.forEach((src, i) => {
+      players.push({ label: `Servidor ${i + 1}`, url: src });
+    });
+
+    const linkRe = /<a[^>]+href=["'](https?:\/\/[^"']+)["'][^>]*>([^<]+)<\/a>/gi;
+    let m;
+    while ((m = linkRe.exec(htmlStr || "")) !== null) {
+      const href = m[1];
+      const txt = (m[2] || "").trim();
+      if (/player|embed|stream|server|vid|moon|mp4|upns|rpm|dark/i.test(href + " " + txt)) {
+        players.push({ label: txt || "Reproductor externo", url: href });
+      }
+    }
+    return players;
   },
 
   parseEntry(entry) {
@@ -63,6 +82,7 @@ const AnimeAPI = {
 
     const plainText = this.cleanText(cleanHTML);
     const iframes = this.extractIframes(cleanHTML);
+    const players = this.extractExternalPlayers(cleanHTML);
 
     let thumb = entry.media$thumbnail?.url || "";
     if (thumb) {
@@ -112,6 +132,7 @@ const AnimeAPI = {
       image: thumb,
       contentHTML: cleanHTML,
       iframes,
+      players,
       snippet,
       isEpisode,
       isOvaOrOna,
@@ -206,7 +227,8 @@ const AnimeAPI = {
 
       uniqueMap.set(String(p.id), {
         ...p,
-        epNumber
+        epNumber,
+        link: `./ver.html?id=${encodeURIComponent(p.id)}`
       });
     }
 

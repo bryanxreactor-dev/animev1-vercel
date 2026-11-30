@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Serie - Animev1</title>
+  <title>Ver - Animev1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/css/style.css" />
@@ -14,13 +14,14 @@
   <header class="site-header">
     <div class="header-inner">
       <nav class="nav-links">
-        <a href="./index.html">Home</a>
-        <a href="./index.html?label=Series">Anime List</a>
-        <a href="./index.html?label=Movie">Movie</a>
-        <a href="./index.html?label=ONA">ONA</a>
-        <a href="./index.html?label=Latino">Latino</a>
+        <a href="./index.html">Inicio</a>
+        <a href="./index.html?label=Series">Animelist</a>
+        <a href="./index.html?schedule=1">Horario</a>
+        <a href="./index.html?az=all">A-Z List</a>
+        <a href="./index.html?label=Movie">Movies</a>
+        <a href="./index.html?label=ONA">OVA - ONA</a>
       </nav>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div class="header-right">
         <button class="btn-header" id="toggleDark">Modo</button>
         <a href="./index.html" class="btn-header">Inicio</a>
       </div>
@@ -29,7 +30,20 @@
 
   <main class="container">
     <section>
-      <article class="bixbox">
+      <!-- Vista de Episodio: reproductores externos del episodio -->
+      <div class="bixbox" id="episodePlayerBox" style="display:none;">
+        <div class="box-head">
+          <h1 id="epMainTitle">Cargando episodio...</h1>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select class="player-select" id="epServerSelect"></select>
+            <a class="btn-header" id="epNextLink" href="./index.html">Siguiente</a>
+          </div>
+        </div>
+        <div class="box-body trailer-wrap" id="epPlayerContainer"></div>
+      </div>
+
+      <!-- Vista de Serie: ficha de informacion + trailer de la serie -->
+      <article class="bixbox" id="seriesInfoBox" style="display:none;">
         <div class="ks-banner" id="serieBanner">
           <div class="ks-banner-title" id="bannerTitle">Cargando...</div>
         </div>
@@ -60,23 +74,18 @@
         </div>
       </article>
 
-      <div class="bixbox" id="trailerBox" style="display:none;">
-        <div class="box-head"><h2 id="trailerHeading">Trailer / Video</h2></div>
-        <div class="box-body trailer-wrap" id="trailerContent"></div>
+      <!-- Trailer de la serie (solo dentro de la ficha de serie) -->
+      <div class="bixbox" id="seriesTrailerBox" style="display:none;">
+        <div class="box-head"><h2>Trailer</h2></div>
+        <div class="box-body trailer-wrap" id="seriesTrailerContainer"></div>
       </div>
 
+      <!-- Lista de episodios: cada clic lleva al episodio correspondiente -->
       <div class="bixbox" id="episodesBox" style="display:none;">
-        <div class="box-head"><h2>Episode List (<span id="epsCount">0</span>)</h2></div>
+        <div class="box-head"><h2>Lista de Episodios (<span id="epsCount">0</span>)</h2></div>
         <div class="box-body">
-          <input type="text" class="ep-search-input" id="epFilterInput" placeholder="Search Episode. Example: 1 or 9" />
+          <input type="text" class="ep-search-input" id="epFilterInput" placeholder="Buscar episodio (ej. 1, 2...)" />
           <div class="ep-rows" id="epListBox"></div>
-        </div>
-      </div>
-
-      <div class="bixbox">
-        <div class="box-head"><h2>Related Series</h2></div>
-        <div class="box-body">
-          <div class="related-grid-5" id="relatedSeriesGrid">Cargando...</div>
         </div>
       </div>
     </section>
@@ -89,12 +98,12 @@
 
       <div class="bixbox">
         <div class="box-head"><h2>Genre</h2></div>
-        <div class="genre-2col" id="sidebarGenres"></div>
+        <div class="side-chips" id="sidebarGenres"></div>
       </div>
 
       <div class="bixbox">
         <div class="box-head"><h2>Season</h2></div>
-        <div class="season-box-list" id="sidebarSeasons"></div>
+        <div class="season-list" id="sidebarSeasons"></div>
       </div>
 
       <div class="bixbox">
@@ -106,7 +115,7 @@
 
   <footer class="site-footer">
     <div>A-Z List · Searching series by alphabet name A to Z</div>
-    <div class="az-bar" id="azBar"></div>
+    <div class="az-row" id="azRow"></div>
     <div>Copyright &copy; 2026 Animev1. All Rights Reserved</div>
   </footer>
 
@@ -120,33 +129,28 @@
       localStorage.theme = htmlEl.classList.contains("dark") ? "dark" : "light";
     });
 
-    function getEpNum(title, fallback) {
-      const m = title.match(/\b(?:ep\.?|episodio|episode|cap\.?|cap[ií]tulo)\s*0*(\d+)/i);
-      return m ? m[1] : String(fallback);
-    }
-
     function renderPopularSidebar(items) {
       const el = document.getElementById("sidebarPopular");
       if (!el || !items || !items.length) return;
       const top = items[0];
-      const rest = items.slice(1, 7);
+      const rest = items.slice(1, 5);
       el.innerHTML = `
-        <a href="${top.link}" class="pop-hero" style="background-image:url('${top.image}')">
-          <div class="pop-hero-content">
-            <div class="pop-hero-title">${top.title}</div>
-            <div class="pop-hero-sub">
+        <a href="${top.link}" class="popular-hero" style="background-image:url('${top.image}')">
+          <div class="popular-hero-inner">
+            <div class="popular-hero-title">${top.title}</div>
+            <div class="popular-hero-meta">
               <span>${(top.genres || []).slice(0, 3).join(", ") || top.type}</span>
               <span>★ 8.9</span>
             </div>
           </div>
         </a>
         ${rest.map((item, idx) => `
-          <a class="pop-item" href="${item.link}">
-            <span class="pop-num">${idx + 2}</span>
+          <a class="popular-rank-item" href="${item.link}">
+            <span class="rank-num">${idx + 2}</span>
             <img loading="lazy" src="${item.image}" alt="${item.title}" />
-            <div style="min-width:0;flex:1;">
-              <div class="pop-title">${item.title}</div>
-              <div class="pop-meta">${(item.genres || []).slice(0, 2).join(", ") || item.type} · ★ 8.6</div>
+            <div class="rank-info">
+              <div class="rank-title">${item.title}</div>
+              <div class="rank-sub">${(item.genres || []).slice(0, 2).join(", ") || item.type}</div>
             </div>
           </a>
         `).join("")}
@@ -157,7 +161,7 @@
       const gEl = document.getElementById("sidebarGenres");
       if (gEl) {
         gEl.innerHTML = SITE_CONFIG.labels.genres.map(g =>
-          `<a class="genre-link-cell" href="./index.html?label=${encodeURIComponent(g)}"><span>${g}</span><span>#</span></a>`
+          `<a class="side-chip" href="./index.html?label=${encodeURIComponent(g)}"><span>${g}</span><span>#</span></a>`
         ).join("");
       }
 
@@ -165,86 +169,86 @@
       if (sEl) {
         const seasons = ["Fall 2026", "Summer 2026", "Spring 2026", "Winter 2026", "Fall 2025", "Summer 2025"];
         sEl.innerHTML = seasons.map(s =>
-          `<a class="season-item" href="./index.html?q=${encodeURIComponent(s.split(" ")[0])}"><span style="color:var(--color);font-weight:600;">${s}</span><span class="season-tag-num">★</span></a>`
+          `<a class="season-row" href="./index.html?q=${encodeURIComponent(s.split(" ")[0])}"><span style="color:var(--color);font-weight:600;">${s}</span><span class="season-count">★</span></a>`
         ).join("");
       }
 
       const nEl = document.getElementById("sidebarNewSeries");
       if (nEl && seriesList) {
         nEl.innerHTML = seriesList.slice(0, 5).map(a => `
-          <a class="side-new-row" href="${a.link}">
+          <a class="new-series-item" href="${a.link}">
             <img loading="lazy" src="${a.image}" alt="${a.title}" />
             <div>
-              <div class="pop-title">${a.title}</div>
-              <div class="pop-meta">Genres: ${(a.genres || []).join(", ") || a.type}</div>
-              <div class="pop-meta">${a.season} ${a.released}</div>
+              <div class="new-series-title">${a.title}</div>
+              <div class="new-series-meta">Genres: ${(a.genres || []).join(", ") || a.type}</div>
+              <div class="new-series-meta">${a.season} ${a.released}</div>
             </div>
           </a>
         `).join("");
       }
 
-      const azEl = document.getElementById("azBar");
+      const azEl = document.getElementById("azRow");
       if (azEl) {
         azEl.innerHTML = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(ch =>
-          `<a class="az-key" href="./index.html?q=${encodeURIComponent(ch === "#" ? "" : ch)}">${ch}</a>`
+          `<a class="az-btn" href="./index.html?q=${encodeURIComponent(ch === "#" ? "" : ch)}">${ch}</a>`
         ).join("");
       }
     }
 
-    function renderEpisodesIfExist(episodes) {
-      const box = document.getElementById("episodesBox");
-      if (!episodes || !episodes.length) {
-        box.style.display = "none";
-        return;
-      }
-
+    function renderEpisodePlayer(post, episodes) {
+      const box = document.getElementById("episodePlayerBox");
       box.style.display = "block";
-      document.getElementById("epsCount").textContent = episodes.length;
-      const listEl = document.getElementById("epListBox");
+      document.getElementById("epMainTitle").textContent = post.title;
 
-      const paint = (arr) => {
-        listEl.innerHTML = arr.map((ep, i) => {
-          const num = (ep.epNumber && ep.epNumber !== 9999)
-            ? ep.epNumber
-            : getEpNum(ep.title, arr.length - i);
-          return `
-            <a class="ep-row" href="${ep.link}" title="${ep.title}">
-              <span class="ep-num-box">${num}</span>
-              <div>
-                <div class="ep-title-txt">${ep.title}</div>
-                <div class="ep-date-txt">${ep.published}</div>
-              </div>
-            </a>
-          `;
-        }).join("");
+      const selectEl = document.getElementById("epServerSelect");
+      const containerEl = document.getElementById("epPlayerContainer");
+      const players = post.players || [];
+
+      const mountPlayer = (url) => {
+        if (!url) {
+          containerEl.innerHTML = post.contentHTML || "<p>Reproductor no disponible.</p>";
+          return;
+        }
+        if (/\.mp4($|\?)/i.test(url)) {
+          containerEl.innerHTML = `<video controls autoplay src="${url}" style="width:100%;max-height:460px;border-radius:5px;"></video>`;
+        } else {
+          containerEl.innerHTML = `<iframe src="${url}" allowfullscreen></iframe>`;
+        }
       };
 
-      paint(episodes);
-
-      document.getElementById("epFilterInput")?.addEventListener("input", (e) => {
-        const q = e.target.value.trim().toLowerCase();
-        paint(q ? episodes.filter(ep => ep.title.toLowerCase().includes(q)) : episodes);
-      });
-    }
-
-    async function initPage() {
-      const id = new URLSearchParams(window.location.search).get("id");
-      if (!id) return;
-
-      const post = await AnimeAPI.getPostById(id);
-      if (!post) {
-        document.getElementById("serieTitle").textContent = "Entrada no encontrada";
-        return;
+      if (players.length) {
+        selectEl.innerHTML = players.map((p, i) =>
+          `<option value="${p.url}">${p.label || "Servidor " + (i + 1)}</option>`
+        ).join("");
+        mountPlayer(players[0].url);
+        selectEl.addEventListener("change", () => mountPlayer(selectEl.value));
+      } else {
+        selectEl.style.display = "none";
+        mountPlayer("");
       }
 
-      document.title = `${post.title} - Animev1`;
+      const nextLinkEl = document.getElementById("epNextLink");
+      const idx = episodes.findIndex(e => String(e.id) === String(post.id));
+      if (idx > 0) {
+        nextLinkEl.href = episodes[idx - 1].link;
+      } else if (episodes.length) {
+        nextLinkEl.href = episodes[0].link;
+      } else {
+        nextLinkEl.style.display = "none";
+      }
+    }
+
+    function renderSeriesInfo(post) {
+      const box = document.getElementById("seriesInfoBox");
+      box.style.display = "block";
+
       document.getElementById("bannerTitle").textContent = post.title;
       document.getElementById("serieBanner").style.backgroundImage = `url('${post.image}')`;
       document.getElementById("seriePoster").src = post.image;
       document.getElementById("seriePoster").alt = post.title;
       document.getElementById("serieTitle").textContent = post.title;
       document.getElementById("serieLeadDesc").textContent =
-        `Ver ${post.title} online en Animev1 sin casilleros de descarga ni comentarios.`;
+        `Informacion de ${post.title} en Animev1.`;
       document.getElementById("serieBottomDesc").textContent = post.snippet;
 
       const pairs = [
@@ -265,49 +269,86 @@
         .map(g => `<span class="ks-genre-tag">${g}</span>`).join("");
 
       if (post.iframes && post.iframes.length) {
-        const tBox = document.getElementById("trailerBox");
-        tBox.style.display = "block";
-        document.getElementById("trailerHeading").textContent = post.title;
-        document.getElementById("trailerContent").innerHTML =
+        const trailerBox = document.getElementById("seriesTrailerBox");
+        trailerBox.style.display = "block";
+        document.getElementById("seriesTrailerContainer").innerHTML =
           `<iframe src="${post.iframes[0]}" allowfullscreen></iframe>`;
       }
+    }
 
-      const episodes = await AnimeAPI.getEpisodesForItem(post);
-      renderEpisodesIfExist(episodes);
+    function renderEpisodesList(episodes) {
+      const box = document.getElementById("episodesBox");
+      if (!episodes || !episodes.length) {
+        box.style.display = "none";
+        return;
+      }
 
-      const related = await AnimeAPI.getPosts({
-        label: (post.genres && post.genres[0]) || "Series",
-        maxResults: 5
+      box.style.display = "block";
+      document.getElementById("epsCount").textContent = episodes.length;
+      const listEl = document.getElementById("epListBox");
+
+      const paint = (arr) => {
+        listEl.innerHTML = arr.map((ep, i) => {
+          const num = (ep.epNumber && ep.epNumber !== 9999) ? ep.epNumber : (arr.length - i);
+          return `
+            <a class="ep-row" href="./ver.html?id=${encodeURIComponent(ep.id)}" title="${ep.title}">
+              <span class="ep-num-box">${num}</span>
+              <div>
+                <div class="ep-title-txt">${ep.title}</div>
+                <div class="ep-date-txt">${ep.published}</div>
+              </div>
+            </a>
+          `;
+        }).join("");
+      };
+
+      paint(episodes);
+
+      document.getElementById("epFilterInput")?.addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        paint(q ? episodes.filter(ep => ep.title.toLowerCase().includes(q)) : episodes);
       });
-      document.getElementById("relatedSeriesGrid").innerHTML = related.map(a => `
-        <article class="rel-card">
-          <a href="${a.link}">
-            <div class="rel-thumb">
-              <img loading="lazy" src="${a.image}" alt="${a.title}" />
-              <span class="rel-badge-tl">${a.type}</span>
-              <span class="rel-badge-tr">${a.status}</span>
-              <span class="rel-badge-bl">${a.epsLabel}</span>
-            </div>
-            <h3 class="rel-title">${a.title}</h3>
-            <div class="rel-time">${a.published}</div>
-          </a>
-        </article>
-      `).join("");
+    }
 
-      const topList = await AnimeAPI.getPopularTop5();
-      renderPopularSidebar(topList);
+    async function initVer() {
+      const id = new URLSearchParams(window.location.search).get("id");
+      if (!id) return;
+
+      const post = await AnimeAPI.getPostById(id);
+      if (!post) {
+        document.getElementById("seriesInfoBox").style.display = "block";
+        document.getElementById("serieTitle").textContent = "Entrada no encontrada";
+        return;
+      }
+
+      document.title = `${post.title} - Animev1`;
+      const episodes = await AnimeAPI.getEpisodesForItem(post);
+
+      if (post.isEpisode) {
+        renderEpisodePlayer(post, episodes);
+      } else {
+        renderSeriesInfo(post);
+      }
+
+      renderEpisodesList(episodes);
+
+      const top5 = await AnimeAPI.getPopularTop5();
+      renderPopularSidebar(top5);
 
       const newSeries = await AnimeAPI.getPosts({ label: "Series", maxResults: 6 });
-      renderSidebarExtras(newSeries.length ? newSeries : related);
+      renderSidebarExtras(newSeries);
 
       if (!firebase.apps.length) firebase.initializeApp(SITE_CONFIG.firebaseViewsConfig);
       const db = firebase.database();
       db.ref("vistas/" + id).transaction(c => (c || 0) + 1, (err, comm, snap) => {
-        if (comm) document.getElementById("serieViews").textContent = snap.val().toLocaleString();
+        if (comm) {
+          const vEl = document.getElementById("serieViews");
+          if (vEl) vEl.textContent = snap.val().toLocaleString();
+        }
       });
     }
 
-    initPage();
+    initVer();
   </script>
 </body>
 </html>
