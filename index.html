@@ -9,15 +9,22 @@
   <link rel="stylesheet" href="./assets/css/style.css" />
 </head>
 <body>
+  <div class="top-brand-banner">
+    <div class="top-brand-inner">
+      <a href="./index.html" class="top-brand-logo">ANIMEV1</a>
+      <span class="top-brand-tag">Catalogo de Anime Online</span>
+    </div>
+  </div>
+
   <header class="site-header">
     <div class="header-inner">
       <nav class="nav-links">
-        <a href="./index.html" class="active">Inicio</a>
-        <a href="./index.html?label=Series">Animelist</a>
-        <a href="./index.html?schedule=1">Horario</a>
-        <a href="./index.html?az=all">A-Z List</a>
-        <a href="./index.html?label=Movie">Movies</a>
-        <a href="./index.html?label=ONA">OVA - ONA</a>
+        <a href="./index.html" data-view="home">Inicio</a>
+        <a href="./index.html?view=animelist" data-view="animelist">Animelist</a>
+        <a href="./index.html?view=horario" data-view="horario">Horario</a>
+        <a href="./index.html?view=az" data-view="az">A-Z List</a>
+        <a href="./index.html?label=Movie" data-view="movie">Movies</a>
+        <a href="./index.html?label=ONA" data-view="ona">OVA - ONA</a>
       </nav>
       <div class="header-right">
         <form class="search-form" id="searchForm">
@@ -29,40 +36,44 @@
     </div>
   </header>
 
-  <!-- Slider automático de 6 animes -->
+  <!-- Slider del Home: solo nombre del anime segun label Series, TV, Movie, Special, OVA, ONA -->
   <section class="hero-slider-wrap" id="heroSliderWrap"></section>
 
   <main class="container">
     <section>
-      <div class="bixbox" id="filterBox" style="display:none;">
-        <div class="box-head"><h2 id="filterTitle">Resultados</h2></div>
-        <div class="box-body"><div class="grid-5" id="grid-filter"></div></div>
+      <!-- Vista especial para Animelist / Horario / A-Z / Filtros -->
+      <div class="bixbox" id="specialViewBox" style="display:none;">
+        <div class="box-head"><h2 id="specialViewTitle">Catalogo</h2></div>
+        <div class="box-body" id="specialViewBody"></div>
       </div>
 
-      <div class="bixbox">
-        <div class="box-head"><h2>Nuevos Episodios (<span id="count-episodes">0</span>)</h2></div>
-        <div class="box-body">
-          <div class="grid-5" id="grid-episodes">Cargando...</div>
-          <div class="pager-row">
-            <button class="btn-pager" id="btnPrevEp">Prev</button>
-            <button class="btn-pager" id="btnNextEp">Next</button>
+      <!-- Secciones principales del Home -->
+      <div id="homeSectionsWrap">
+        <div class="bixbox">
+          <div class="box-head"><h2>Nuevos Episodios (<span id="count-episodes">0</span>)</h2></div>
+          <div class="box-body">
+            <div class="grid-5" id="grid-episodes">Cargando...</div>
+            <div class="pager-row">
+              <button class="btn-pager" id="btnPrevEp">Prev</button>
+              <button class="btn-pager" id="btnNextEp">Next</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="bixbox">
-        <div class="box-head"><h2>Nuevas Series (<span id="count-series">0</span>)</h2></div>
-        <div class="box-body"><div class="grid-5" id="grid-series">Cargando...</div></div>
-      </div>
+        <div class="bixbox">
+          <div class="box-head"><h2>Nuevas Series (<span id="count-series">0</span>)</h2></div>
+          <div class="box-body"><div class="grid-5" id="grid-series">Cargando...</div></div>
+        </div>
 
-      <div class="bixbox">
-        <div class="box-head"><h2>Movies (<span id="count-movies">0</span>)</h2></div>
-        <div class="box-body"><div class="grid-5" id="grid-movies">Cargando...</div></div>
-      </div>
+        <div class="bixbox">
+          <div class="box-head"><h2>Movies (<span id="count-movies">0</span>)</h2></div>
+          <div class="box-body"><div class="grid-5" id="grid-movies">Cargando...</div></div>
+        </div>
 
-      <div class="bixbox">
-        <div class="box-head"><h2>OVA - ONA (<span id="count-ova-ona">0</span>)</h2></div>
-        <div class="box-body"><div class="grid-5" id="grid-ova-ona">Cargando...</div></div>
+        <div class="bixbox">
+          <div class="box-head"><h2>OVA - ONA (<span id="count-ova-ona">0</span>)</h2></div>
+          <div class="box-body"><div class="grid-5" id="grid-ova-ona">Cargando...</div></div>
+        </div>
       </div>
     </section>
 

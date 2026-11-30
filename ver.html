@@ -11,13 +11,20 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
 </head>
 <body>
+  <div class="top-brand-banner">
+    <div class="top-brand-inner">
+      <a href="./index.html" class="top-brand-logo">ANIMEV1</a>
+      <span class="top-brand-tag">Catalogo de Anime Online</span>
+    </div>
+  </div>
+
   <header class="site-header">
     <div class="header-inner">
       <nav class="nav-links">
         <a href="./index.html">Inicio</a>
-        <a href="./index.html?label=Series">Animelist</a>
-        <a href="./index.html?schedule=1">Horario</a>
-        <a href="./index.html?az=all">A-Z List</a>
+        <a href="./index.html?view=animelist">Animelist</a>
+        <a href="./index.html?view=horario">Horario</a>
+        <a href="./index.html?view=az">A-Z List</a>
         <a href="./index.html?label=Movie">Movies</a>
         <a href="./index.html?label=ONA">OVA - ONA</a>
       </nav>
@@ -28,22 +35,10 @@
     </div>
   </header>
 
-  <main class="container">
-    <section>
-      <!-- Vista de Episodio: reproductores externos del episodio -->
-      <div class="bixbox" id="episodePlayerBox" style="display:none;">
-        <div class="box-head">
-          <h1 id="epMainTitle">Cargando episodio...</h1>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <select class="player-select" id="epServerSelect"></select>
-            <a class="btn-header" id="epNextLink" href="./index.html">Siguiente</a>
-          </div>
-        </div>
-        <div class="box-body trailer-wrap" id="epPlayerContainer"></div>
-      </div>
-
-      <!-- Vista de Serie: ficha de informacion + trailer de la serie -->
-      <article class="bixbox" id="seriesInfoBox" style="display:none;">
+  <main class="container" id="mainContainer">
+    <!-- MODO SERIE (estilo imagen 1, sin descargas ni comentarios) -->
+    <section id="seriesModeSection" style="display:none;">
+      <article class="bixbox">
         <div class="ks-banner" id="serieBanner">
           <div class="ks-banner-title" id="bannerTitle">Cargando...</div>
         </div>
@@ -59,7 +54,7 @@
                   Vistas: <span id="serieViews">0</span>
                 </div>
               </div>
-              <button class="ks-bookmark-btn" id="btnBookmark">Bookmark</button>
+              <button class="ks-bookmark-btn" id="btnBookmarkSerie">Bookmark</button>
             </div>
 
             <div>
@@ -74,23 +69,73 @@
         </div>
       </article>
 
-      <!-- Trailer de la serie (solo dentro de la ficha de serie) -->
+      <!-- Trailer dentro de la ficha de serie -->
       <div class="bixbox" id="seriesTrailerBox" style="display:none;">
         <div class="box-head"><h2>Trailer</h2></div>
         <div class="box-body trailer-wrap" id="seriesTrailerContainer"></div>
       </div>
 
-      <!-- Lista de episodios: cada clic lleva al episodio correspondiente -->
-      <div class="bixbox" id="episodesBox" style="display:none;">
-        <div class="box-head"><h2>Lista de Episodios (<span id="epsCount">0</span>)</h2></div>
+      <!-- Lista de episodios dentro de la serie -->
+      <div class="bixbox" id="seriesEpisodesBox" style="display:none;">
+        <div class="box-head"><h2>Episode List (<span id="seriesEpsCount">0</span>)</h2></div>
         <div class="box-body">
-          <input type="text" class="ep-search-input" id="epFilterInput" placeholder="Buscar episodio (ej. 1, 2...)" />
-          <div class="ep-rows" id="epListBox"></div>
+          <input type="text" class="ep-search-input" id="seriesEpFilter" placeholder="Search Episode. Example: 1 or 2" />
+          <div class="ep-rows" id="seriesEpRows"></div>
+        </div>
+      </div>
+
+      <!-- Related Series -->
+      <div class="bixbox">
+        <div class="box-head"><h2>Related Series</h2></div>
+        <div class="box-body">
+          <div class="related-grid-5" id="relatedSeriesGrid">Cargando...</div>
         </div>
       </div>
     </section>
 
-    <aside>
+    <!-- MODO EPISODIO (estilo imagen 3: reproductor arriba, ficha abajo, sin descargas ni comentarios) -->
+    <section id="episodeModeSection" style="display:none;">
+      <div class="bixbox">
+        <div class="player-top-bar">
+          <select class="player-select" id="epServerSelect"></select>
+          <div style="display:flex;gap:6px;">
+            <a class="btn-header" id="epPrevBtn" href="./index.html">Prev</a>
+            <a class="btn-header" id="epNextBtn" href="./index.html">Next</a>
+          </div>
+        </div>
+        <div class="player-frame-wrap" id="epPlayerStage"></div>
+      </div>
+
+      <div class="bixbox">
+        <div class="box-head">
+          <div>
+            <h1 id="epPageTitle" style="font-size:17px;">Cargando...</h1>
+            <div style="font-size:11px;color:#888;" id="epPageSub"></div>
+          </div>
+          <span class="vistas-coloridas"><span id="epPageViews">0</span>&nbsp;vistas</span>
+        </div>
+        <div class="player-bottom-bar">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img id="epBottomThumb" src="" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;" />
+            <div>
+              <div id="epBottomTitle" style="font-weight:700;font-size:12px;"></div>
+              <div style="font-size:10px;color:#888;">Animev1</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-header" style="background:var(--color);" id="btnExpandPlayer">Expand</button>
+            <button class="btn-header" style="background:#26262d;" id="btnLightOff">Turn off light</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Columna lateral derecha -->
+    <aside id="asideColumn">
+      <div class="bixbox" id="epSeriesCardBox" style="display:none;">
+        <div id="epSeriesCardBody"></div>
+      </div>
+
       <div class="bixbox">
         <div class="box-head"><h2>Anime Popular</h2></div>
         <div id="sidebarPopular">Cargando...</div>
@@ -189,66 +234,22 @@
 
       const azEl = document.getElementById("azRow");
       if (azEl) {
-        azEl.innerHTML = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(ch =>
-          `<a class="az-btn" href="./index.html?q=${encodeURIComponent(ch === "#" ? "" : ch)}">${ch}</a>`
+        const chars = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+        azEl.innerHTML = chars.map(ch =>
+          `<a class="az-btn" href="./index.html?view=az&letter=${encodeURIComponent(ch)}">${ch}</a>`
         ).join("");
       }
     }
 
-    function renderEpisodePlayer(post, episodes) {
-      const box = document.getElementById("episodePlayerBox");
-      box.style.display = "block";
-      document.getElementById("epMainTitle").textContent = post.title;
-
-      const selectEl = document.getElementById("epServerSelect");
-      const containerEl = document.getElementById("epPlayerContainer");
-      const players = post.players || [];
-
-      const mountPlayer = (url) => {
-        if (!url) {
-          containerEl.innerHTML = post.contentHTML || "<p>Reproductor no disponible.</p>";
-          return;
-        }
-        if (/\.mp4($|\?)/i.test(url)) {
-          containerEl.innerHTML = `<video controls autoplay src="${url}" style="width:100%;max-height:460px;border-radius:5px;"></video>`;
-        } else {
-          containerEl.innerHTML = `<iframe src="${url}" allowfullscreen></iframe>`;
-        }
-      };
-
-      if (players.length) {
-        selectEl.innerHTML = players.map((p, i) =>
-          `<option value="${p.url}">${p.label || "Servidor " + (i + 1)}</option>`
-        ).join("");
-        mountPlayer(players[0].url);
-        selectEl.addEventListener("change", () => mountPlayer(selectEl.value));
-      } else {
-        selectEl.style.display = "none";
-        mountPlayer("");
-      }
-
-      const nextLinkEl = document.getElementById("epNextLink");
-      const idx = episodes.findIndex(e => String(e.id) === String(post.id));
-      if (idx > 0) {
-        nextLinkEl.href = episodes[idx - 1].link;
-      } else if (episodes.length) {
-        nextLinkEl.href = episodes[0].link;
-      } else {
-        nextLinkEl.style.display = "none";
-      }
-    }
-
-    function renderSeriesInfo(post) {
-      const box = document.getElementById("seriesInfoBox");
-      box.style.display = "block";
-
+    function setupSeriesView(post, episodes) {
+      document.getElementById("seriesModeSection").style.display = "block";
       document.getElementById("bannerTitle").textContent = post.title;
       document.getElementById("serieBanner").style.backgroundImage = `url('${post.image}')`;
       document.getElementById("seriePoster").src = post.image;
       document.getElementById("seriePoster").alt = post.title;
       document.getElementById("serieTitle").textContent = post.title;
       document.getElementById("serieLeadDesc").textContent =
-        `Informacion de ${post.title} en Animev1.`;
+        `Ficha de ${post.title} en Animev1.`;
       document.getElementById("serieBottomDesc").textContent = post.snippet;
 
       const pairs = [
@@ -269,44 +270,129 @@
         .map(g => `<span class="ks-genre-tag">${g}</span>`).join("");
 
       if (post.iframes && post.iframes.length) {
-        const trailerBox = document.getElementById("seriesTrailerBox");
-        trailerBox.style.display = "block";
+        const tBox = document.getElementById("seriesTrailerBox");
+        tBox.style.display = "block";
         document.getElementById("seriesTrailerContainer").innerHTML =
           `<iframe src="${post.iframes[0]}" allowfullscreen></iframe>`;
       }
+
+      if (episodes && episodes.length) {
+        const epBox = document.getElementById("seriesEpisodesBox");
+        epBox.style.display = "block";
+        document.getElementById("seriesEpsCount").textContent = episodes.length;
+        const rowsEl = document.getElementById("seriesEpRows");
+
+        const paint = (arr) => {
+          rowsEl.innerHTML = arr.map((ep, i) => {
+            const num = (ep.epNumber && ep.epNumber !== 9999) ? ep.epNumber : (arr.length - i);
+            return `
+              <a class="ep-row" href="./ver.html?id=${encodeURIComponent(ep.id)}" title="${ep.title}">
+                <span class="ep-num-box">${num}</span>
+                <div>
+                  <div class="ep-title-txt">${ep.title}</div>
+                  <div class="ep-date-txt">${ep.published}</div>
+                </div>
+              </a>
+            `;
+          }).join("");
+        };
+
+        paint(episodes);
+        document.getElementById("seriesEpFilter")?.addEventListener("input", (e) => {
+          const q = e.target.value.trim().toLowerCase();
+          paint(q ? episodes.filter(ep => ep.title.toLowerCase().includes(q)) : episodes);
+        });
+      }
     }
 
-    function renderEpisodesList(episodes) {
-      const box = document.getElementById("episodesBox");
-      if (!episodes || !episodes.length) {
-        box.style.display = "none";
-        return;
-      }
+    function setupEpisodeView(post, episodes) {
+      document.getElementById("episodeModeSection").style.display = "block";
+      document.getElementById("epPageTitle").textContent = post.title;
+      document.getElementById("epPageSub").textContent =
+        `Released on ${post.published} · ${post.sub} · Posted by ${post.author}`;
+      document.getElementById("epBottomThumb").src = post.image;
+      document.getElementById("epBottomTitle").textContent = post.title;
 
-      box.style.display = "block";
-      document.getElementById("epsCount").textContent = episodes.length;
-      const listEl = document.getElementById("epListBox");
+      const selectEl = document.getElementById("epServerSelect");
+      const stageEl = document.getElementById("epPlayerStage");
+      const players = post.players || [];
 
-      const paint = (arr) => {
-        listEl.innerHTML = arr.map((ep, i) => {
-          const num = (ep.epNumber && ep.epNumber !== 9999) ? ep.epNumber : (arr.length - i);
-          return `
-            <a class="ep-row" href="./ver.html?id=${encodeURIComponent(ep.id)}" title="${ep.title}">
-              <span class="ep-num-box">${num}</span>
-              <div>
-                <div class="ep-title-txt">${ep.title}</div>
-                <div class="ep-date-txt">${ep.published}</div>
-              </div>
-            </a>
-          `;
-        }).join("");
+      const renderPlayer = (url) => {
+        if (!url) {
+          stageEl.innerHTML = post.contentHTML || "<p style='padding:14px;'>Sin reproductor.</p>";
+          return;
+        }
+        if (/\.mp4($|\?)/i.test(url)) {
+          stageEl.innerHTML = `<video controls autoplay src="${url}" style="position:absolute;inset:0;width:100%;height:100%;"></video>`;
+        } else {
+          stageEl.innerHTML = `<iframe src="${url}" allowfullscreen></iframe>`;
+        }
       };
 
-      paint(episodes);
+      if (players.length) {
+        selectEl.innerHTML = players.map((p, i) =>
+          `<option value="${p.url}">${p.label || "Server " + (i + 1)}</option>`
+        ).join("");
+        renderPlayer(players[0].url);
+        selectEl.addEventListener("change", () => renderPlayer(selectEl.value));
+      } else {
+        selectEl.style.display = "none";
+        renderPlayer("");
+      }
 
-      document.getElementById("epFilterInput")?.addEventListener("input", (e) => {
-        const q = e.target.value.trim().toLowerCase();
-        paint(q ? episodes.filter(ep => ep.title.toLowerCase().includes(q)) : episodes);
+      // Botones Prev / Next del episodio
+      const idx = episodes.findIndex(e => String(e.id) === String(post.id));
+      const prevBtn = document.getElementById("epPrevBtn");
+      const nextBtn = document.getElementById("epNextBtn");
+      if (idx > 0) {
+        nextBtn.href = episodes[idx - 1].link;
+      } else if (episodes.length) {
+        nextBtn.href = episodes[0].link;
+      } else {
+        nextBtn.style.display = "none";
+      }
+
+      if (idx >= 0 && idx + 1 < episodes.length) {
+        prevBtn.href = episodes[idx + 1].link;
+      } else {
+        prevBtn.style.display = "none";
+      }
+
+      // Tarjeta lateral de la serie + episodios con miniatura (estilo imagen 3)
+      const cardBox = document.getElementById("epSeriesCardBox");
+      const cardBody = document.getElementById("epSeriesCardBody");
+      cardBox.style.display = "block";
+      const listSide = episodes.length ? episodes.slice(0, 6) : [post];
+
+      cardBody.innerHTML = `
+        <div class="ep-side-head">
+          <img src="${post.image}" alt="${post.title}" />
+          <div>
+            <div style="font-weight:700;font-size:13px;">${post.title}</div>
+            <div style="font-size:11px;color:#888;">${post.status} · ${post.type}</div>
+          </div>
+        </div>
+        ${listSide.map(ep => `
+          <a class="ep-side-row ${String(ep.id) === String(post.id) ? "active-ep" : ""}" href="./ver.html?id=${encodeURIComponent(ep.id)}">
+            <img src="${ep.image}" alt="${ep.title}" />
+            <div style="min-width:0;">
+              <div class="ep-side-title">${ep.title}</div>
+              <div class="ep-side-meta">${ep.sub} · ${ep.published}</div>
+            </div>
+          </a>
+        `).join("")}
+      `;
+
+      // Expand y Turn off light
+      document.getElementById("btnExpandPlayer")?.addEventListener("click", () => {
+        const aside = document.getElementById("asideColumn");
+        const main = document.getElementById("mainContainer");
+        const expanded = main.classList.toggle("expanded-player");
+        if (aside) aside.style.display = expanded ? "none" : "";
+      });
+
+      document.getElementById("btnLightOff")?.addEventListener("click", () => {
+        document.body.classList.toggle("lights-off");
       });
     }
 
@@ -316,8 +402,21 @@
 
       const post = await AnimeAPI.getPostById(id);
       if (!post) {
-        document.getElementById("seriesInfoBox").style.display = "block";
-        document.getElementById("serieTitle").textContent = "Entrada no encontrada";
+        setupSeriesView({
+          title: "Entrada no encontrada",
+          image: "",
+          snippet: "",
+          status: "-",
+          type: "-",
+          epsLabel: "-",
+          season: "-",
+          released: "-",
+          author: "-",
+          updated: "-",
+          published: "-",
+          genres: [],
+          iframes: []
+        }, []);
         return;
       }
 
@@ -325,12 +424,32 @@
       const episodes = await AnimeAPI.getEpisodesForItem(post);
 
       if (post.isEpisode) {
-        renderEpisodePlayer(post, episodes);
+        setupEpisodeView(post, episodes);
       } else {
-        renderSeriesInfo(post);
+        setupSeriesView(post, episodes);
       }
 
-      renderEpisodesList(episodes);
+      const related = await AnimeAPI.getPosts({
+        label: (post.genres && post.genres[0]) || "Series",
+        maxResults: 5
+      });
+      const relGrid = document.getElementById("relatedSeriesGrid");
+      if (relGrid) {
+        relGrid.innerHTML = related.map(a => `
+          <article class="rel-card">
+            <a href="${a.link}">
+              <div class="rel-thumb">
+                <img loading="lazy" src="${a.image}" alt="${a.title}" />
+                <span class="rel-badge-tl">${a.type}</span>
+                <span class="rel-badge-tr">${a.status}</span>
+                <span class="rel-badge-bl">${a.epsLabel}</span>
+              </div>
+              <h3 class="rel-title">${a.title}</h3>
+              <div class="rel-time">${a.published}</div>
+            </a>
+          </article>
+        `).join("");
+      }
 
       const top5 = await AnimeAPI.getPopularTop5();
       renderPopularSidebar(top5);
@@ -342,8 +461,11 @@
       const db = firebase.database();
       db.ref("vistas/" + id).transaction(c => (c || 0) + 1, (err, comm, snap) => {
         if (comm) {
-          const vEl = document.getElementById("serieViews");
-          if (vEl) vEl.textContent = snap.val().toLocaleString();
+          const formatted = snap.val().toLocaleString();
+          const sV = document.getElementById("serieViews");
+          const eV = document.getElementById("epPageViews");
+          if (sV) sV.textContent = formatted;
+          if (eV) eV.textContent = formatted;
         }
       });
     }

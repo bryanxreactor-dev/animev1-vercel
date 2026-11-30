@@ -45,11 +45,11 @@ const AnimeAPI = {
     return list;
   },
 
-  extractExternalPlayers(htmlStr) {
+  extractPlayers(htmlStr) {
     const players = [];
     const iframes = this.extractIframes(htmlStr);
     iframes.forEach((src, i) => {
-      players.push({ label: `Servidor ${i + 1}`, url: src });
+      players.push({ label: `Server ${i + 1}`, url: src });
     });
 
     const linkRe = /<a[^>]+href=["'](https?:\/\/[^"']+)["'][^>]*>([^<]+)<\/a>/gi;
@@ -58,7 +58,7 @@ const AnimeAPI = {
       const href = m[1];
       const txt = (m[2] || "").trim();
       if (/player|embed|stream|server|vid|moon|mp4|upns|rpm|dark/i.test(href + " " + txt)) {
-        players.push({ label: txt || "Reproductor externo", url: href });
+        players.push({ label: txt || "External Server", url: href });
       }
     }
     return players;
@@ -82,7 +82,7 @@ const AnimeAPI = {
 
     const plainText = this.cleanText(cleanHTML);
     const iframes = this.extractIframes(cleanHTML);
-    const players = this.extractExternalPlayers(cleanHTML);
+    const players = this.extractPlayers(cleanHTML);
 
     let thumb = entry.media$thumbnail?.url || "";
     if (thumb) {
@@ -92,7 +92,9 @@ const AnimeAPI = {
       thumb = imgMatch ? imgMatch[1] : "https://via.placeholder.com/300x420/1b1b20/ffffff?text=Animev1";
     }
 
-    const type = categories.find(c => SITE_CONFIG.labels.types.includes(c.replace("Eps. ", ""))) || "TV";
+    const sliderLabels = ["Series", "TV", "Movie", "Special", "OVA", "ONA"];
+    const matchedFormat = categories.find(c => sliderLabels.includes(c)) || "";
+    const type = categories.find(c => SITE_CONFIG.labels.types.includes(c.replace("Eps. ", ""))) || matchedFormat || "TV";
     const status = categories.find(c => SITE_CONFIG.labels.status.includes(c.replace("Eps. ", ""))) || "Ongoing";
     const sub = categories.find(c => SITE_CONFIG.labels.subbed.includes(c)) || "Sub";
     const genres = categories.filter(c => SITE_CONFIG.labels.genres.includes(c));
@@ -100,6 +102,9 @@ const AnimeAPI = {
     const yearMatch = categories.find(c => /^(19|20)\d{2}$/.test(c));
     const released = yearMatch || (published ? published.slice(0, 4) : "2026");
     const epsLabel = categories.find(c => /^eps\.?\s*\d+/i.test(c)) || "Eps. ?";
+
+    const daysList = ["Lunes", "Martes", "Miercoles", "Miércoles", "Jueves", "Viernes", "Sabado", "Sábado", "Domingo"];
+    const dayTag = categories.find(c => daysList.some(d => d.toLowerCase() === c.toLowerCase())) || "";
 
     const isEpisode =
       categories.some(c => /episode|episodio|eps\.|capitulo|capítulo/i.test(c)) ||
@@ -124,11 +129,13 @@ const AnimeAPI = {
       categories,
       genres,
       type,
+      matchedFormat,
       status,
       sub,
       season,
       released,
       epsLabel,
+      dayTag,
       image: thumb,
       contentHTML: cleanHTML,
       iframes,
@@ -141,7 +148,7 @@ const AnimeAPI = {
     };
   },
 
-  async getPosts({ label = "", maxResults = 25, startIndex = 1, query = "" } = {}) {
+  async getPosts({ label = "", maxResults = 30, startIndex = 1, query = "" } = {}) {
     if (SITE_CONFIG.DATA_SOURCE === "firebase") {
       const res = await fetch(`${SITE_CONFIG.firebaseMainURL}/catalogo.json`);
       const data = await res.json();
