@@ -55,9 +55,8 @@ const AnimeAPI = {
     const updated = entry.updated?.$t ? entry.updated.$t.split("T")[0] : published;
     const author = entry.author?.[0]?.name?.$t || "Animev1";
     const categories = (entry.category || []).map(c => c.term);
-    const rawHTML = entry.content?.$t || entry.summary?.$t || "";
+    const rawHTML = entry.content?.$t \vert{}\vert{} entry.summary?.$t || "";
 
-    // Limpiar bloques de descarga o comentarios incrustados si existieran en el post
     const cleanHTML = rawHTML
       .replace(/<[^>]*id=["'][^"']*download[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, "")
       .replace(/<[^>]*class=["'][^"']*download[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, "");
@@ -70,7 +69,7 @@ const AnimeAPI = {
       thumb = thumb.replace(/\/s\d+(-c)?\//, "/w320-h440-rw/");
     } else {
       const imgMatch = cleanHTML.match(/<img[^>]+src=["']([^"']+)["']/i);
-      thumb = imgMatch ? imgMatch[1] : "https://via.placeholder.com/300x420/1c1c21/ffffff?text=Animev1";
+      thumb = imgMatch ? imgMatch[1] : "https://via.placeholder.com/300x420/1b1b20/ffffff?text=Animev1";
     }
 
     const type = categories.find(c => SITE_CONFIG.labels.types.includes(c.replace("Eps. ", ""))) || "TV";
@@ -84,7 +83,7 @@ const AnimeAPI = {
 
     const isEpisode =
       categories.some(c => /episode|episodio|eps\.|cap[ií]tulo/i.test(c)) ||
-      /\b(episodio|episode|ep\.?|cap\.?|cap[ií]tulo)\s*\d+/i.test(title);
+      /(?:^|[\s\-–:|])(?:episodio|episode|ep\.?|cap\.?|cap[ií]tulo)\s*0*\d+/i.test(title);
 
     const snippet = plainText.slice(0, 320) + (plainText.length > 320 ? "..." : "");
 
@@ -154,37 +153,54 @@ const AnimeAPI = {
 
   async getEpisodesForItem(item) {
     if (!item) return [];
-    const ignored = new Set([
+
+    const cleanSeriesName = item.title
+      .replace(/\s*[-–|:]\s*(?:episodio|episode|ep\.?|cap\.?|cap[ií]tulo)\s*\d+.*$/i, "")
+      .trim();
+
+    const seriesKey = cleanSeriesName.toLowerCase();
+    if (!seriesKey || seriesKey.length < 3) return [];
+
+    const ignoredLabels = new Set([
       "Series", "Anime", "Movie", "ONA", "OVA", "TV", "Donghua", "Special",
       "Completed", "Ongoing", "Upcoming", "Hiatus", "Sub", "Latino", "Raw",
       "Episode", "Episodio", ...SITE_CONFIG.labels.genres
     ]);
 
-    const candidates = (item.categories || []).filter(
-      c => !ignored.has(c) && !/^(eps\.?|winter|spring|summer|fall|\d{4})$/i.test(c)
+    const candidateLabels = (item.categories || []).filter(
+      c => !ignoredLabels.has(c) && !/^(eps\.?|winter|spring|summer|fall|\d{4})$/i.test(c)
     );
 
     let pool = [];
-    for (const lbl of candidates.slice(0, 3)) {
-      const res = await this.getPosts({ label: lbl, maxResults: 120 });
+
+    for (const lbl of candidateLabels.slice(0, 3)) {
+      const res = await this.getPosts({ label: lbl, maxResults: 150 });
       pool.push(...res);
     }
 
-    if (!pool.length) {
-      const base = item.title.split(/\b(?:episodio|episode|ep\.?|cap[ií]tulo|s\d+)\b/i)[0].trim();
-      if (base.length >= 3) {
-        pool = await this.getPosts({ query: base, maxResults: 100 });
-      }
+    const byName = await this.getPosts({ query: cleanSeriesName, maxResults: 150 });
+    pool.push(...byName);
+
+    const uniqueMap = new Map();
+
+    for (const p of pool) {
+      const titleLower = (p.title || "").toLowerCase();
+      if (!titleLower.includes(seriesKey)) continue;
+
+      const epMatch = titleLower.match(/(?:^|[\s\-–:|])(?:episodio|episode|ep\.?|cap\.?|cap[ií]tulo)\s*0*(\d+)/i);
+      const hasEpisodeTag = (p.categories || []).some(c => /^(episode|episodio)$/i.test(c));
+
+      if (!epMatch && !hasEpisodeTag) continue;
+
+      const epNumber = epMatch ? parseInt(epMatch[1], 10) : 9999;
+
+      uniqueMap.set(String(p.id), {
+        ...p,
+        epNumber
+      });
     }
 
-    const map = new Map();
-    const baseLower = item.title.toLowerCase().split(/\b(?:episodio|episode|ep\.?|cap[ií]tulo)\b/i)[0].trim();
-    for (const p of pool) {
-      if (baseLower.length >= 3 && (p.isEpisode || p.title.toLowerCase().includes(baseLower))) {
-        map.set(String(p.id), p);
-      }
-    }
-    return Array.from(map.values());
+    return Array.from(uniqueMap.values()).sort((a, b) => b.epNumber - a.epNumber);
   },
 
   async getPopularTop5() {
