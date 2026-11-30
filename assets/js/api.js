@@ -50,7 +50,7 @@ const AnimeAPI = {
     const matchId = idRaw.match(/post-(\d+)/);
     const postId = matchId ? matchId[1] : idRaw.split("-").pop() || String(Math.random()).slice(2, 8);
 
-    const title = entry.title?.$t || "Sin título";
+    const title = entry.title?.$t || "Sin titulo";
     const published = entry.published?.$t ? entry.published.$t.split("T")[0] : "";
     const updated = entry.updated?.$t ? entry.updated.$t.split("T")[0] : published;
     const author = entry.author?.[0]?.name?.$t || "Animev1";
@@ -82,16 +82,16 @@ const AnimeAPI = {
     const epsLabel = categories.find(c => /^eps\.?\s*\d+/i.test(c)) || "Eps. ?";
 
     const isEpisode =
-      categories.some(c => /episode|episodio|eps\.|cap[ií]tulo/i.test(c)) ||
-      /(?:^|[\s\-–:|])(?:episodio|episode|ep\.?|cap\.?|cap[ií]tulo)\s*0*\d+/i.test(title);
+      categories.some(c => /episode|episodio|eps\.|capitulo|capítulo/i.test(c)) ||
+      /(?:^|[\s\-:|])(?:episodio|episode|ep\.?|cap\.?|capitulo|capítulo)\s*0*\d+/i.test(title);
 
     const isOvaOrOna =
       categories.some(c => /^(ova|ona)$/i.test(c)) ||
       /\b(ova|ona)\b/i.test(title);
 
     const isMovie =
-      categories.some(c => /^(movie|pel[ií]cula|pelicula)$/i.test(c)) ||
-      /\b(movie|pel[ií]cula|pelicula)\b/i.test(title);
+      categories.some(c => /^(movie|pelicula|película)$/i.test(c)) ||
+      /\b(movie|pelicula|película)\b/i.test(title);
 
     const snippet = plainText.slice(0, 280) + (plainText.length > 280 ? "..." : "");
 
@@ -165,7 +165,7 @@ const AnimeAPI = {
     if (!item) return [];
 
     const cleanSeriesName = item.title
-      .replace(/\s*[-–|:]\s*(?:episodio|episode|ep\.?|cap\.?|cap[ií]tulo)\s*\d+.*$/i, "")
+      .replace(/\s*[-:|]\s*(?:episodio|episode|ep\.?|cap\.?|capitulo|capítulo)\s*\d+.*$/i, "")
       .trim();
 
     const seriesKey = cleanSeriesName.toLowerCase();
@@ -197,7 +197,7 @@ const AnimeAPI = {
       const titleLower = (p.title || "").toLowerCase();
       if (!titleLower.includes(seriesKey)) continue;
 
-      const epMatch = titleLower.match(/(?:^|[\s\-–:|])(?:episodio|episode|ep\.?|cap\.?|cap[ií]tulo)\s*0*(\d+)/i);
+      const epMatch = titleLower.match(/(?:^|[\s\-:|])(?:episodio|episode|ep\.?|cap\.?|capitulo|capítulo)\s*0*(\d+)/i);
       const hasEpisodeTag = (p.categories || []).some(c => /^(episode|episodio)$/i.test(c));
 
       if (!epMatch && !hasEpisodeTag) continue;
