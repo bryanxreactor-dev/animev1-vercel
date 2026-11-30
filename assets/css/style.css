@@ -732,3 +732,54 @@ html.dark .ep-side-row { border-bottom-color: var(--dark-border); }
 }
 
 .az-btn.active { background: #16a34a; }
+
+
+
+.container.single-col {
+  grid-template-columns: 1fr;
+}
+
+.watching-box {
+  padding: 14px;
+}
+
+.watching-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #888;
+  font-weight: 700;
+}
+
+.watching-ep-title {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 4px 0 12px;
+  color: var(--color);
+}
+
+.ep-grid-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 6px;
+}
+
+.ep-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border-radius: 4px;
+  background: #f3f4f6;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+html.dark .ep-tile {
+  background: var(--dark-3);
+}
+
+.ep-tile.active,
+.ep-tile:hover {
+  background: var(--color);
+  color: #fff;
+}

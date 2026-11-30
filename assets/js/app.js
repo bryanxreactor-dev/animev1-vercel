@@ -5,6 +5,16 @@ document.getElementById("toggleDark")?.addEventListener("click", () => {
   localStorage.theme = htmlEl.classList.contains("dark") ? "dark" : "light";
 });
 
+function escapeHtml(str) {
+  return String(str || "").replace(/[&<>"']/g, m => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[m]));
+}
+
 function renderCards(items, containerId) {
   const el = document.getElementById(containerId);
   if (!el) return;
@@ -14,14 +24,14 @@ function renderCards(items, containerId) {
   }
   el.innerHTML = items.map(a => `
     <article class="card-item">
-      <a href="${a.link}" title="${a.title}">
+      <a href="/ver.html?id=${encodeURIComponent(a.id)}" title="${escapeHtml(a.title)}">
         <div class="card-thumb">
-          <img loading="lazy" src="${a.image}" alt="${a.title}" />
-          <span class="badge-top-right">${a.status}</span>
-          <span class="badge-bottom-bar">${a.type} · ${a.sub}</span>
+          <img loading="lazy" src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}" />
+          <span class="badge-top-right">${escapeHtml(a.status)}</span>
+          <span class="badge-bottom-bar">${escapeHtml(a.type)} · ${escapeHtml(a.sub)}</span>
         </div>
-        <h3 class="card-title">${a.title}</h3>
-        <div class="card-sub">${a.published}</div>
+        <h3 class="card-title">${escapeHtml(a.title)}</h3>
+        <div class="card-sub">${escapeHtml(a.published)}</div>
       </a>
     </article>
   `).join("");
@@ -35,22 +45,21 @@ async function initPage() {
   const view = params.get("view") || (q ? "search" : (hasViewParam ? "animelist" : "home"));
 
   document.querySelectorAll(".nav-links a").forEach(a => {
-    if (a.dataset.view === view || (view === "animelist" && a.dataset.view === "animelist")) {
-      a.classList.add("active");
-    }
+    a.classList.toggle("active", a.dataset.view === view);
   });
 
   const titleEl = document.getElementById("pageSectionTitle");
   const bodyEl = document.getElementById("pageSectionBody");
 
   try {
-    const pool = await AnimeAPI.getPosts({ maxResults: 100 });
+    const pool = await AnimeAPI.getPosts({ maxResults: 120 });
     const seriesPool = pool.filter(x => !x.isEpisode);
     const baseCatalog = seriesPool.length ? seriesPool : pool;
 
     if (view === "search") {
       titleEl.textContent = `Resultados para: "${q}"`;
-      const filtered = pool.filter(x => x.title.toLowerCase().includes(q.toLowerCase()));
+      const qLower = q.toLowerCase();
+      const filtered = q ? pool.filter(x => String(x.title || "").toLowerCase().includes(qLower)) : pool;
       bodyEl.innerHTML = `<div class="grid-5" id="searchGrid"></div>`;
       renderCards(filtered, "searchGrid");
       return;
@@ -104,13 +113,13 @@ async function initPage() {
       const chars = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
       bodyEl.innerHTML = `
         <div class="az-filter-bar">
-          ${chars.map(ch => `<a class="az-btn ${ch === letter ? "active" : ""}" href="./index.html?view=az&letter=${encodeURIComponent(ch)}">${ch}</a>`).join("")}
+          ${chars.map(ch => `<a class="az-btn ${ch === letter ? "active" : ""}" href="/?view=az&letter=${encodeURIComponent(ch)}">${ch}</a>`).join("")}
         </div>
         <div class="grid-5" id="azGrid"></div>
       `;
 
       const matches = baseCatalog.filter(item => {
-        const first = (item.title || "").trim().charAt(0).toUpperCase();
+        const first = String(item.title || "").trim().charAt(0).toUpperCase();
         if (letter === "#") return !/^[A-Z]$/.test(first);
         return first === letter;
       });
@@ -130,7 +139,7 @@ async function initPage() {
 document.getElementById("searchForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const val = document.getElementById("searchInput").value.trim();
-  window.location.href = `./index.html?q=${encodeURIComponent(val)}`;
+  window.location.href = val ? `/?q=${encodeURIComponent(val)}` : "/";
 });
 
 initPage();

@@ -47,9 +47,24 @@ const AnimeAPI = {
 
   extractPlayers(htmlStr) {
     const players = [];
+    const seenUrls = new Set();
+
+    const addPlayer = (label, url) => {
+      const cleanUrl = String(url || "").trim();
+      if (!cleanUrl || seenUrls.has(cleanUrl)) return;
+      seenUrls.add(cleanUrl);
+      players.push({ label: String(label || `Server ${players.length + 1}`).trim(), url: cleanUrl });
+    };
+
+    const optionRe = /<option[^>]+value=["'](https?:\/\/[^"']+)["'][^>]*>([^<]+)<\/option>/gi;
+    let optMatch;
+    while ((optMatch = optionRe.exec(htmlStr || "")) !== null) {
+      addPlayer(optMatch[2], optMatch[1]);
+    }
+
     const iframes = this.extractIframes(htmlStr);
     iframes.forEach((src, i) => {
-      players.push({ label: `Server ${i + 1}`, url: src });
+      addPlayer(`Server ${i + 1}`, src);
     });
 
     const linkRe = /<a[^>]+href=["'](https?:\/\/[^"']+)["'][^>]*>([^<]+)<\/a>/gi;
@@ -57,10 +72,11 @@ const AnimeAPI = {
     while ((m = linkRe.exec(htmlStr || "")) !== null) {
       const href = m[1];
       const txt = (m[2] || "").trim();
-      if (/player|embed|stream|server|vid|moon|mp4|upns|rpm|dark/i.test(href + " " + txt)) {
-        players.push({ label: txt || "External Server", url: href });
+      if (/player|embed|stream|server|vid|moon|mp4|upns|rpm|dark|voe|streamwish/i.test(href + " " + txt)) {
+        addPlayer(txt || "External Server", href);
       }
     }
+
     return players;
   },
 
@@ -113,6 +129,9 @@ const AnimeAPI = {
       .replace(/\s*[-:|]\s*(?:episodio|episode|ep\.?|cap\.?|capitulo|capítulo)\s*\d+.*$/i, "")
       .trim();
 
+    const malMatch = rawHTML.match(/myanimelist\.net\/anime\/(\d+)|[?&]id=(\d+)/i);
+    const malId = malMatch ? (malMatch[1] || malMatch[2]) : "";
+
     const snippet = plainText.slice(0, 280) + (plainText.length > 280 ? "..." : "");
 
     return {
@@ -131,6 +150,7 @@ const AnimeAPI = {
       released,
       epsLabel,
       dayTag,
+      malId,
       image: thumb,
       contentHTML: cleanHTML,
       iframes,
@@ -138,24 +158,30 @@ const AnimeAPI = {
       snippet,
       isEpisode,
       epNumber,
-      link: `./ver.html?id=${encodeURIComponent(postId)}`
+      link: `/ver.html?id=${encodeURIComponent(postId)}`
     };
   },
 
   async getPosts({ label = "", maxResults = 60, startIndex = 1, query = "" } = {}) {
     if (SITE_CONFIG.DATA_SOURCE === "firebase") {
       const res = await fetch(`${SITE_CONFIG.firebaseMainURL}/catalogo.json`);
+      if (!res.ok) throw new Error("Error consultando Firebase");
       const data = await res.json();
-      let list = data ? Object.values(data) : [];
+      let list = data && typeof data === "object" ? Object.values(data) : [];
+
+      list.sort((a, b) => String(b.published || "").localeCompare(String(a.published || "")));
+
       if (label) {
         list = list.filter(item =>
-          (item.categories || []).some(c => c.toLowerCase() === label.toLowerCase())
+          (item.categories || []).some(c => String(c).toLowerCase() === label.toLowerCase())
         );
       }
       if (query) {
-        list = list.filter(item => item.title.toLowerCase().includes(query.toLowerCase()));
+        const qLower = query.toLowerCase();
+        list = list.filter(item => String(item.title || "").toLowerCase().includes(qLower));
       }
-      return list.slice(startIndex - 1, startIndex - 1 + maxResults);
+      const start = Math.max(0, startIndex - 1);
+      return list.slice(start, start + maxResults);
     }
 
     let endpoint = `${SITE_CONFIG.bloggerUrl}/feeds/posts/default`;
@@ -169,8 +195,11 @@ const AnimeAPI = {
   },
 
   async getPostById(postId) {
+    if (!postId) return null;
+
     if (SITE_CONFIG.DATA_SOURCE === "firebase") {
-      const res = await fetch(`${SITE_CONFIG.firebaseMainURL}/catalogo/${postId}.json`);
+      const res = await fetch(`${SITE_CONFIG.firebaseMainURL}/catalogo/${encodeURIComponent(postId)}.json`);
+      if (!res.ok) return null;
       return await res.json();
     }
 
@@ -185,35 +214,35 @@ const AnimeAPI = {
 
   async findParentSeries(item) {
     if (!item) return null;
-    const baseName = (item.cleanSeriesTitle || item.title).trim();
+    const baseName = (item.cleanSeriesTitle || item.title || "").trim();
     if (!baseName) return null;
 
     const candidates = await this.getPosts({ query: baseName, maxResults: 40 });
     const match = candidates.find(c =>
       !c.isEpisode &&
       String(c.id) !== String(item.id) &&
-      c.title.toLowerCase().includes(baseName.toLowerCase())
+      String(c.title || "").toLowerCase().includes(baseName.toLowerCase())
     );
     return match || null;
   },
 
   async getEpisodesForItem(item) {
     if (!item) return [];
-    const baseName = (item.cleanSeriesTitle || item.title).trim().toLowerCase();
+    const baseName = (item.cleanSeriesTitle || item.title || "").trim().toLowerCase();
     if (!baseName || baseName.length < 2) return [];
 
     const pool = await this.getPosts({ query: baseName, maxResults: 150 });
     const map = new Map();
 
     for (const p of pool) {
-      const tLower = (p.title || "").toLowerCase();
+      const tLower = String(p.title || "").toLowerCase();
       if (!tLower.includes(baseName)) continue;
       if (!p.isEpisode) continue;
 
       map.set(String(p.id), {
         ...p,
         epNumber: p.epNumber || 1,
-        link: `./ver.html?id=${encodeURIComponent(p.id)}`
+        link: `/ver.html?id=${encodeURIComponent(p.id)}`
       });
     }
 
